@@ -54,7 +54,7 @@ function mountHome(initial) {
   const dots = [...story.querySelectorAll('.dots button')]
   const cards = [...stage.children]
   const catalog = root.querySelector('.catalog')
-  const targets = [...catalog.querySelectorAll('.challenge')].slice(0,3)
+  const targets = cards.map(el => catalog.querySelector(`[data-id="${el.dataset.id}"]`))
   const controller = new AbortController()
   const {signal} = controller
   const deck = createDeck({stage, cards, initial, reduced: reducedMotion, onChange(index) {
@@ -71,17 +71,19 @@ function mountHome(initial) {
   function measure() {
     extent = story.offsetHeight
     catalog.style.transform = ''
-    cards.forEach(el => el.classList.remove('spreading'))
+    cards.forEach(el => el.classList.remove('spreading','compact'))
     const stageRect = stage.getBoundingClientRect()
     paths = cards.map((el,i) => {
       const dest = targets[i].getBoundingClientRect()
+      const tile = targets[i].querySelector('.art')
       const matrix = new DOMMatrix(getComputedStyle(el).transform)
       return {
         x: stageRect.x + el.offsetLeft,
         y: stageRect.y + el.offsetTop,
         destX: dest.x + dest.width/2, destY: dest.y + scrollY - extent + dest.height/2,
         width: el.offsetWidth, height: el.offsetHeight, art: el.querySelector('.art').offsetHeight,
-        destWidth:dest.width, destHeight:dest.height, destArt:targets[i].querySelector('.art').offsetHeight,
+        destWidth:dest.width, destHeight:dest.height,
+        tileSize:tile.offsetWidth, tileLeft:tile.offsetLeft, tileTop:tile.offsetTop,
         x0:matrix.e, y0:matrix.f, scale: Math.hypot(matrix.a,matrix.b),
         angle: Math.atan2(matrix.b,matrix.a)
       }
@@ -96,7 +98,7 @@ function mountHome(initial) {
     const amount = reducedMotion.matches ? Number(p > .5) : p
     const open = amount > .999
     const fade = clamp((amount-.51)/.46)
-    const landing = clamp((amount-.88)/.115)
+    const landing = clamp((amount-.94)/.058)
     hero.style.visibility = open ? 'hidden' : ''
     hero.inert = amount > .08
     catalog.inert = !open
@@ -109,7 +111,10 @@ function mountHome(initial) {
     cards.forEach((el,i) => {
       targets[i].style.opacity = landing
       el.classList.toggle('spreading', amount > 0)
-      if (!amount) return
+      if (!amount) {
+        el.classList.remove('compact')
+        return
+      }
       const start = paths[i]
       const local = clamp((amount - .045*i)/.91)
       const t = local * local * (3 - 2*local)
@@ -118,11 +123,20 @@ function mountHome(initial) {
       const y = interpolate(start.y0,start.destY-start.y) - Math.sin(t*Math.PI)*(26+i*12)
       const transform = `translate(${x}px,${y}px) rotate(${start.angle*(1-t)}rad) scale(${interpolate(start.scale,1)})`
       el.style.setProperty('--w',interpolate(start.width,start.destWidth)+'px')
-      el.style.setProperty('--h',interpolate(start.height,start.destHeight)+'px')
-      el.style.setProperty('--art',interpolate(start.art,start.destArt)+'px')
-      el.style.setProperty('--summary',clamp((t-.6)/.4))
+      // 先收起封面，再沿卡片左上角落到同题图标，给文字切换留出空间。
+      const shrink = clamp((t-.15)/.56)
+      const tile = shrink*shrink*(3-2*shrink)
+      const compact = t >= .63
+      el.classList.toggle('compact',compact)
+      el.style.setProperty('--tile-x',start.tileLeft*tile+'px')
+      el.style.setProperty('--tile-y',start.tileTop*tile+'px')
+      el.style.setProperty('--tile-w',interpolate(start.width,start.destWidth)*(1-tile)+start.tileSize*tile+'px')
+      const heightProgress = Math.max(tile,t)
+      el.style.setProperty('--h',start.height*(1-heightProgress)+start.destHeight*heightProgress+'px')
+      el.style.setProperty('--tile-h',start.art*(1-heightProgress)+start.tileSize*heightProgress+'px')
+      el.style.setProperty('--shrink',tile)
       el.style.setProperty('--placement',transform)
-      el.style.setProperty('--reveal',clamp(t*2.3))
+      el.style.setProperty('--reveal',compact ? clamp((t-.63)/.19) : clamp((.63-t)/.32))
       el.style.setProperty('--veil',1-landing)
     })
   }

@@ -17,7 +17,7 @@ const items = [
   ({ id, title, category, difficulty, points, baseCount: count, topic, summary }))
 
 const root = document.querySelector('#content')
-const pageSize = 9
+const pageSize = 12
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const defaults = { category: '全部方向', status: '全部', fav: '', q: '', difficulty: '全部难度',
   topic: '全部专题', sort: '最新发布', view: 'grid', page: 1 }

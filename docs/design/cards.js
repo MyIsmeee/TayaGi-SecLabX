@@ -1,13 +1,14 @@
-// 三个场景共用一张题卡。封面独立于题面数据，编号与排序无关。
+// 同题复用同一件玻璃雕塑，题库将它收为标题旁的小图标。
 function card(item, context = 'catalog') {
   const detail = context === 'detail'
+  const compact = context === 'catalog'
   const href = '#/challenges/' + item.id
   const number = String(item.id.charCodeAt(0) - 96).padStart(2, '0')
   const art = `<img src="art/${item.id}.webp" width="640" height="640" alt="" draggable="false">`
-  return `<article class="challenge" data-id="${item.id}">
+  return `<article class="challenge${compact ? ' compact' : ''}" data-id="${item.id}">
     <div class="art">
-      ${detail ? art : `<a href="${href}" draggable="false" aria-label="${item.title}封面">${art}</a>`}
-      <span class="serial">SLX / ${number}</span>
+      ${detail ? art : `<a href="${href}" draggable="false" aria-label="打开${item.title}">${art}</a>`}
+      ${compact ? '' : `<span class="serial">SLX / ${number}</span>`}
     </div>
     ${favoriteButton(item)}
     <div class="info">

@@ -8,9 +8,11 @@ function visibleCard(item) {
       el.querySelector('img').naturalWidth
   })
 }
-function assignLayers(el, enabled) {
+function assignLayers(el, enabled, compact) {
   if (!el) return
-  el.style.viewTransitionName = enabled ? 'selected-card' : ''
+  // 列表行与详情的比例相差很大，只移动图标和底板，文字不随卡框拉伸。
+  const surface = compact ? el.querySelector('.art') : el
+  surface.style.viewTransitionName = enabled ? 'selected-card' : ''
   el.querySelector('img').style.viewTransitionName = enabled ? 'sculpture' : ''
 }
 function changePage(item, entering, render) {
@@ -18,7 +20,9 @@ function changePage(item, entering, render) {
   const from = item && !reducedMotion.matches && document.startViewTransition && visibleCard(item)
   if (!from) return render()
   document.documentElement.style.setProperty('--travel',entering ? '520ms' : '420ms')
-  assignLayers(from,true)
+  const compact = entering ? from.classList.contains('compact') :
+    location.hash.startsWith('#/challenges') || history.state?.expanded
+  assignLayers(from,true,compact)
   let to
   const active = document.startViewTransition(() => {
     render()
@@ -27,7 +31,11 @@ function changePage(item, entering, render) {
       active.skipTransition()
       return
     }
-    assignLayers(to,true)
+    assignLayers(to,true,compact)
+    if (compact) {
+      to.querySelector('.info').animate([{ opacity:0 }, { opacity:1 }],
+        { duration:180, delay:entering ? 145 : 125, fill:'backwards' })
+    }
     if (entering) {
       root.querySelector('.detail-body').animate([
         { opacity:0, translate:'12px 0' }, { opacity:1, translate:'0 0' }
@@ -41,8 +49,8 @@ function changePage(item, entering, render) {
   })
   active.finished.finally(() => {
     if (transition !== active) return
-    assignLayers(from,false)
-    assignLayers(to,false)
+    assignLayers(from,false,compact)
+    assignLayers(to,false,compact)
     transition = null
   })
 }
