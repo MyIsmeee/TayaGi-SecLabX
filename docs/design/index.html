@@ -4,11 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>靶场 · SecLabX</title>
+  <title>SecLabX · 网络安全综合靶场</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="detail.css">
   <script defer src="icons.js"></script>
-  <script defer src="covers.js"></script>
+  <script defer src="cards.js"></script>
+  <script defer src="deck.js"></script>
+  <script defer src="home.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="transitions.js"></script>
   <script defer src="detail.js"></script>
   <script defer src="design.js"></script>
 </head>
@@ -16,22 +21,21 @@
   <a class="skip" href="#content">跳至内容</a>
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="#/challenges" aria-label="SecLabX 靶场">
-        <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
-          <defs>
-            <linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#58c4ff"/><stop offset="1" stop-color="#2855ef"/></linearGradient>
-          </defs>
-          <path fill="url(#fold)" d="m20 1 16 9-8 5-8-4-8 4 24 13-16 10L4 29l8-5 8 4 7-4L4 12Z"/>
-          <path fill="#264ddb" d="m4 12 8 4v8l-8 5zm24 3 8-5v18l-8-5z"/>
-          <path fill="#a0adff" d="m12 16 8-5 8 4-8 5z"/>
+      <a class="brand" href="#/" aria-label="TayaGi 首页">
+        <svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true">
+          <defs><linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#64caff"/><stop offset="1" stop-color="#4754ed"/></linearGradient></defs>
+          <path fill="url(#fold)" d="M1 9 31 2 20 30l-6-12Z"/>
+          <path fill="#374dd6" d="M14 18 31 2 10 15 8 26Z"/>
+          <path fill="#afbfff" d="m8 26 6-8 2 4Z"/>
         </svg>
-        <span>SecLab<span>X</span></span>
+        TayaGi
       </a>
-      <nav aria-label="主导航"><a href="#/challenges" aria-current="true">靶场</a></nav>
+      <nav aria-label="主导航" id="navigation">
+        <a href="#/">首页</a><a href="#/challenges">靶场</a><a href="#/challenges?fav=1" id="favorites">收藏</a>
+      </nav>
       <div class="tools">
-        <button id="scenes" popovertarget="scene-picker"></button>
         <button id="theme" class="square"></button>
-        <button id="profile" aria-label="学员账户" popovertarget="account">林</button>
+        <button id="profile" popovertarget="account" aria-label="示例账户与预览设置">林</button>
       </div>
     </div>
   </header>
@@ -39,9 +43,10 @@
   <section popover id="account" aria-label="学员账户">
     <strong>林溪 · 示例学员</strong>
     <p>离线设计稿。收藏、解出和主题仅保存在本机浏览器中。</p>
+    <button id="scenes" popovertarget="scene-picker"></button>
     <button class="secondary" id="reset">重置示例数据</button>
   </section>
-  <main id="content" tabindex="-1" class="wrap"></main>
+  <main id="content" tabindex="-1"></main>
   <div id="feedback" role="status"></div>
   <noscript>请启用 JavaScript 查看交互设计稿。</noscript>
 </body>

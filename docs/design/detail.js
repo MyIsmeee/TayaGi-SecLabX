@@ -84,7 +84,7 @@ function evidence({ rows, sample, csv }, removed) {
   if (!csv) return ''
   const link = removed ? '暂停下载' : `<a class="secondary" download="star-trails.csv"
      href="data:text/csv;charset=utf-8,${encodeURIComponent(csv)}">${icon('download')} 下载</a>`
-  return `<h2>材料</h2><div class="attachment">${icon('file', 24)}<span>star-trails.csv</span>${link}</div>`
+  return `<div class="attachment">${icon('file', 20)}<span>star-trails.csv</span>${link}</div>`
 }
 
 function renderDetail(item, scene) {
@@ -93,32 +93,24 @@ function renderDetail(item, scene) {
   const date = '2026-12-' + String(20 - Object.keys(exercises).indexOf(item.id)).padStart(2, '0')
   const removed = scene === 'removed'
   const updated = scene === 'updated'
+  const material = evidence(exercise, removed)
   const progress = detailProgress.get(item.id) ?? { current: 0, drafts: [], done: new Set(), revised: false }
   detailProgress.set(item.id, progress)
 
   root.innerHTML = `<div class="detail">
-    <nav aria-label="面包屑">${backLink()} ${icon('chevron-right', 15)} <span aria-current="page">${item.title}</span></nav>
-    <header>
-      <div>
-        <div class="detail-title"><h1 tabindex="-1">${item.title}</h1>${favoriteButton(item)}</div>
-        <div class="detail-meta">
-          <span>${item.category}</span><span>${item.difficulty}</span>
-          <span>${icon('calendar', 16)} ${date} 发布</span>
-          <span>${icon('trophy', 16)} ${item.points} 分</span>
-          <span id="detail-count"></span>
-        </div>
-      </div>
-      ${cover(item)}
-    </header>
+    <nav aria-label="返回">${backLink()}</nav>
     <div class="detail-columns">
-      <article><h2>题面</h2><p>${exercise.story}</p>${evidence(exercise, removed)}</article>
-      <div>
+      ${card(item, 'detail')}
+      <div class="detail-body">
+        <h2>题目说明</h2>
+        <p>${exercise.story}</p>
+        ${material ? `<section><h3>材料</h3>${material}</section>` : ''}
         <section id="detail-task" aria-label="作答"></section>
         <section class="detail-activity">
-          <h2>题目动态</h2>
+          <h3>题目动态</h3>
           ${removed ? '<p>题目已下架</p>' : ''}
           ${updated || progress.revised ? '<p>判分规则已修订</p>' : ''}
-          <p><time>${date}</time> 首次发布</p>
+          <p><time datetime="${date}">${date}</time> 首次发布</p>
         </section>
       </div>
     </div>
@@ -136,21 +128,19 @@ function renderDetail(item, scene) {
           ${index + 1} ${step.title} ${item.solved || done.has(index) ? icon('check', 15) + '<span>已完成</span>' : ''}
         </button>`).join('')}
       </div>` : ''
-    root.querySelector('#detail-count').innerHTML = `${icon('users', 16)} ${item.count} 人解出`
     taskBox.innerHTML = `
-      <h2>作答要求</h2>
+      <h3>提交答案</h3>
       ${steps ? '<small>两步均为必需，全部完成后获得整题分数。</small>' : ''}
-      ${steps}<p>${task.question}</p>
+      ${steps}<p id="answer-prompt">${task.question}</p>
       ${removed ? '<p class="detail-notice">题目已下架，暂停提交和下载。</p>' : ''}
       ${updated ? `<p class="detail-notice">判分规则已更新。刷新后保留输入。${steps && !item.solved ? '所有步骤需重新作答。' : ''}</p>
         <button type="button" id="reload-task" class="secondary">${icon('refresh', 16)} 刷新题目</button>` : ''}
       ${passed ? `<p class="detail-success" role="status" tabindex="-1">${icon('check')}
         ${item.solved ? '已解出 · ' + item.points + ' 分' : '此步骤已完成'}</p>` : `
         <form id="answer-form" autocomplete="off">
-          <label for="answer">答案</label>
-          <input id="answer" aria-describedby="detail-message" placeholder="${task.format}" maxlength="80"
+          <input id="answer" aria-label="答案" aria-describedby="answer-prompt detail-message" placeholder="输入答案 · ${task.format}" maxlength="80"
             required spellcheck="false" ${blocked ? 'readonly' : ''}>
-          <button type="submit" class="primary" ${blocked ? 'disabled' : ''}>${icon('send')} 提交答案</button>
+          <button type="submit" class="primary" ${blocked ? 'disabled' : ''}>提交答案</button>
           <div role="status" id="detail-message"></div>
         </form>`}
     `
@@ -204,7 +194,7 @@ function renderDetail(item, scene) {
           submit.disabled = false
           for (const button of stepButtons) button.disabled = false
           input.readOnly = false
-          submit.innerHTML = `${icon('send')} 提交答案`
+          submit.textContent = '提交答案'
           input.setAttribute('aria-invalid', 'true')
           message.textContent = '答案不正确，请检查后重试。'
           input.focus()
@@ -214,6 +204,7 @@ function renderDetail(item, scene) {
         drafts[current] = ''
         if (done.size === tasks.length) {
           markSolved(item)
+          refreshCard(item)
           done.clear()
         }
         drawTask()

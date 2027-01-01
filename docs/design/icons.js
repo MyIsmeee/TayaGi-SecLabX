@@ -1,4 +1,6 @@
 const paths = {
+  'arrow-up-right': 'M5 19 19 5M6 5h13v13',
+  'arrow-right': 'M4 12h16m-7-7 7 7-7 7',
   'arrow-left': 'M20 12H4m7-7-7 7 7 7',
   'chevron-right': 'm9 6 6 6-6 6',
   'chevron-left': 'm15 6-6 6 6 6',
