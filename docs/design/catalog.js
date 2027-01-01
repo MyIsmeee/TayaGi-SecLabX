@@ -59,17 +59,34 @@ function renderList() {
 
 function matches() {
   const { category, status, fav, q, difficulty, topic, sort } = filters
+  const keyword = q.trim().toLowerCase()
   const result = items.filter(item =>
     (category === defaults.category || category === item.category) &&
     (status === defaults.status || (status === '已解出') === item.solved) &&
     (!fav || item.favorite) &&
     (difficulty === defaults.difficulty || difficulty === item.difficulty) &&
     (topic === defaults.topic || topic === item.topic) &&
-    [item.title, item.topic, item.category, item.summary].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+    (!keyword || [item.title, item.topic, item.category, item.summary].join(' ').toLowerCase().includes(keyword)))
   if (sort === '解出人数最多') result.sort((a, b) => b.count - a.count)
   if (sort === '分值从高到低') result.sort((a, b) => b.points - a.points)
   if (sort === '分值从低到高') result.sort((a, b) => a.points - b.points)
   return result
+}
+
+function pagination(current, total) {
+  if (total < 2) return ''
+  const button = (n, label = `第 ${n} 页`, content = n) =>
+    `<button data-page="${n}" aria-label="${label}" ${n === current ? 'aria-current="page"' : ''}
+      ${n < 1 || n > total ? 'disabled' : ''}>${content}</button>`
+  // 最多七个页码位。首尾常驻，靠近两端时用邻页补足中间区间。
+  const gap = '<span aria-hidden="true">…</span>'
+  const first = total <= 7 || current <= 4 ? 1 : Math.min(current - 1, total - 4)
+  const last = total <= 7 || current >= total - 3 ? total : Math.max(current + 1, 5)
+  return button(current - 1, '上一页', icon('chevron-left')) +
+    (first > 1 ? button(1) + gap : '') +
+    Array.from({ length: last - first + 1 }, (_, i) => button(first + i)).join('') +
+    (last < total ? gap + button(total) : '') +
+    button(current + 1, '下一页', icon('chevron-right'))
 }
 
 function drawResults(moveCards = false) {
@@ -96,9 +113,9 @@ function drawResults(moveCards = false) {
     empty('alert', '题目加载失败', '筛选条件已保留，请稍后重试。', '重新加载', () => setScene('normal'))
   } else if (!all.length) {
     if (filters.fav && !state.favorites.length) {
-      empty('bookmark', '还没有收藏题目', '点击题卡上的书签，即可在这里找到它。', '浏览全部题目', resetFilters)
+      empty('bookmark', '还没有收藏题目', '点击题卡上的书签，即可在这里找到它。', '浏览全部题目', () => resetFilters(''))
     } else {
-      empty('search', '没有找到匹配的题目', '试试其他关键词，或放宽筛选条件。', '清空筛选', resetFilters)
+      empty('search', '没有找到匹配的题目', '试试其他关键词，或放宽筛选条件。', '清空筛选', () => resetFilters(filters.fav))
     }
   } else {
     results.className = filters.view
@@ -115,14 +132,7 @@ function drawResults(moveCards = false) {
         ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' })
       }
     }
-    if (pages > 1) {
-      const page = (n, label, content) =>
-        `<button data-page="${n}" aria-label="${label}" ${n === filters.page ? 'aria-current="page"' : ''}
-          ${n < 1 || n > pages ? 'disabled' : ''}>${content}</button>`
-      root.querySelector('.pages').innerHTML = page(filters.page - 1, '上一页', icon('chevron-left')) +
-        Array.from({length: pages}, (_, i) => page(i + 1, `第 ${i + 1} 页`, i + 1)).join('') +
-        page(filters.page + 1, '下一页', icon('chevron-right'))
-    }
+    root.querySelector('.pages').innerHTML = pagination(filters.page, pages)
   }
   if (!home) history.replaceState(history.state, '', listURL())
 }
@@ -133,10 +143,12 @@ function empty(glyph, title, hint, action, run) {
   results.innerHTML = `${icon(glyph, 32)}<h2>${title}</h2><p>${hint}</p><button class="primary">${action}</button>`
   results.querySelector('button').onclick = run
 }
-function resetFilters() {
-  change({ ...defaults, view: filters.view })
-  renderList()
-  root.querySelector('#query').focus()
+function resetFilters(fav) {
+  change({ ...defaults, fav, view: filters.view })
+  for (const select of root.querySelectorAll('[data-select]')) select.value = filters[select.dataset.select]
+  const query = root.querySelector('#query')
+  query.value = ''
+  query.focus()
 }
 function change(patch, replace = false) {
   if (Object.entries(patch).every(([key, value]) => filters[key] === value)) return
@@ -144,6 +156,8 @@ function change(patch, replace = false) {
   if (home) leaveStory()
   if (!replace) remember()
   filters = { ...filters, ...(!preserve && { page: 1 }), ...patch }
-  if (!replace) history.pushState({}, '', listURL())
+  // 搜索替换当前记录，丢弃原结果的焦点和滚动位置。
+  if (replace) history.replaceState({}, '', listURL())
+  else history.pushState({}, '', listURL())
   drawResults(!preserve)
 }

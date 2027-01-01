@@ -122,21 +122,21 @@ function renderDetail(item, scene) {
     const task = tasks[current]
     const passed = item.solved || done.has(current)
     const blocked = removed || updated || passed
-    const steps = tasks.length > 1 ? `
+    const steps = tasks.length > 1 || tasks[0].title ? `
       <div class="detail-steps" role="group" aria-label="选择步骤">
         ${tasks.map((step, index) => `<button data-step="${index}" aria-pressed="${current === index}">
-          ${index + 1} ${step.title} ${item.solved || done.has(index) ? icon('check', 15) + '<span>已完成</span>' : ''}
+          ${index + 1} ${step.title}${step.required === false ? '（选做）' : ''} ${done.has(index) ? icon('check', 15) + '<span>已完成</span>' : ''}
         </button>`).join('')}
       </div>` : ''
     taskBox.innerHTML = `
       <h3>提交答案</h3>
-      ${steps ? '<small>两步均为必需，全部完成后获得整题分数。</small>' : ''}
+      ${steps ? '<small>完成全部必需步骤后获得整题分数。</small>' : ''}
       ${steps}<p id="answer-prompt">${task.question}</p>
       ${removed ? '<p class="detail-notice">题目已下架，暂停提交和下载。</p>' : ''}
       ${updated ? `<p class="detail-notice">判分规则已更新。刷新后保留输入。${steps && !item.solved ? '所有步骤需重新作答。' : ''}</p>
         <button type="button" id="reload-task" class="secondary">${icon('refresh', 16)} 刷新题目</button>` : ''}
       ${passed ? `<p class="detail-success" role="status" tabindex="-1">${icon('check')}
-        ${item.solved ? '已解出 · ' + item.points + ' 分' : '此步骤已完成'}</p>` : `
+        ${item.solved ? '已解出' + (progress.earned == null ? '' : ' · 实得 ' + progress.earned + ' 分') : '此步骤已完成'}</p>` : `
         <form id="answer-form" autocomplete="off">
           <input id="answer" aria-label="答案" aria-describedby="answer-prompt detail-message" placeholder="输入答案 · ${task.format}" maxlength="80"
             required spellcheck="false" ${blocked ? 'readonly' : ''}>
@@ -202,10 +202,11 @@ function renderDetail(item, scene) {
         }
         done.add(current)
         drafts[current] = ''
-        if (done.size === tasks.length) {
+        if (tasks.some(step => step.required !== false) &&
+            tasks.every((step,index) => step.required === false || done.has(index))) {
+          progress.earned = item.points
           markSolved(item)
           refreshCard(item)
-          done.clear()
         }
         drawTask()
         taskBox.querySelector('.detail-success').focus()

@@ -65,6 +65,11 @@
 }
 #deck:focus { outline:none; }
 #deck:focus-visible [data-slot="0"] { outline:3px solid var(--accent); outline-offset:6px; }
+#deck .static-cover {
+  position:absolute; top:47%; left:73%; translate:-50% -50%;
+  width:var(--size); opacity:var(--intro); pointer-events:none;
+  filter:drop-shadow(0 26px 20px #202c6f40);
+}
 #deck .challenge {
   position:absolute; top:47%; left:73%; translate:-50% -50%;
   width:var(--size); border-radius:clamp(20px,1.65vw,27px);
@@ -75,6 +80,7 @@
 #deck .challenge:not([data-slot="0"]) .favorite { visibility:hidden; }
 #deck .challenge.spreading .favorite { visibility:visible; }
 #deck .challenge:active a { cursor:grabbing; }
+#deck .challenge:only-child, #deck .challenge:only-child a { cursor:pointer; }
 #deck .challenge[data-slot="0"] { box-shadow:0 38px 58px -23px #202c6f62,0 10px 19px -8px #2d387c2e,0 0 0 1px #ffffffcf; }
 #deck .art { height:calc(var(--size)*.745); }
 #deck .challenge:not(.compact) .art::after {

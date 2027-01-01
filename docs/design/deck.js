@@ -1,8 +1,13 @@
-// 一圈三张牌。相位每前进 1，右侧牌就来到正面。反向时沿原轨迹返回。
+// 相位每前进 1，右侧牌就来到正面。反向时沿原轨迹返回。
 function createDeck({ stage, cards, initial, onChange, reduced }) {
+  const count = cards.length
+  if (count < 2) {
+    if (count) cards[0].dataset.slot = '0'
+    return { index: 0, destroy() {} }
+  }
   const events = new AbortController()
   const { signal } = events
-  const wrap = n => (n % 3 + 3) % 3
+  const wrap = n => (n % count + count) % count
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
   const labels = cards.map(card => card.querySelector('.info'))
   const slots = [
@@ -10,7 +15,7 @@ function createDeck({ stage, cards, initial, onChange, reduced }) {
     { x: 23, y: -2, angle: 10, scale: .96, arc: [23, -3, 8, -.042] },
     { x: -21, y: 4, angle: -19, scale: .89, arc: [0, 8, 0, -.055] }
   ]
-  let phase = initial, target = initial, velocity = 0, front
+  let phase = cards[initial] ? initial : 0, target = phase, velocity = 0, front
   let frame, lastTime, drag, blockClick = false
 
   function paint() {
@@ -83,7 +88,8 @@ function createDeck({ stage, cards, initial, onChange, reduced }) {
   function go(index) {
     if (drag || signal.aborted) return
     const near = Math.round(phase)
-    settle(near + wrap(index - near + 1) - 1)
+    const offset = wrap(index - near)
+    settle(near + (offset > count / 2 ? offset - count : offset))
   }
 
   stage.addEventListener('dragstart', event => event.preventDefault(), { signal })

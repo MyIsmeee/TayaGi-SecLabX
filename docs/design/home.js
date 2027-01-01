@@ -1,4 +1,5 @@
-function heroMarkup() {
+function heroMarkup(featured) {
+  const multiple = featured.length > 1
   return `<div class="story">
     <div class="hero">
       <div class="atmosphere">
@@ -27,38 +28,40 @@ function heroMarkup() {
           <p>网络安全综合靶场</p>
           <a class="launch" href="#/challenges">进入靶场 ${icon('arrow-up-right',20)}</a>
         </div>
-        <section id="deck" tabindex="0" aria-label="最新发布，左右拖动或用方向键翻页">
-          ${items.slice(0,3).map(item => card(item,'home')).join('')}
+        <section id="deck" ${multiple ? 'tabindex="0" aria-label="最新发布，左右拖动或用方向键翻页"' : 'aria-label="最新发布"'}>
+          ${featured.length ? featured.map(item => card(item,'home')).join('') :
+            '<img class="static-cover" src="art/a.webp" alt="" draggable="false">'}
         </section>
-        <div class="edge">
+        ${multiple ? `<div class="edge">
           <div class="index" aria-live="polite"></div>
           <div class="dots" role="group" aria-label="选择题卡">
-            ${items.slice(0,3).map((item,i) => `<button aria-label="第 ${i+1} 张，${item.title}"></button>`).join('')}
+            ${featured.map((item,i) => `<button aria-label="第 ${i+1} 张，${item.title}"></button>`).join('')}
           </div>
           <div class="arrows">
             <button aria-label="上一张题卡">${icon('arrow-left',19)}</button>
             <button aria-label="下一张题卡">${icon('arrow-right',19)}</button>
           </div>
-        </div>
+        </div>` : ''}
       </div>
     </div>
   </div>`
 }
 
-// 沿同一条轨迹展开与收回。相位取自实际滚动距离，只有首屏三张题卡参与。
+// 沿同一条轨迹展开与收回。相位取自实际滚动距离，只有首屏可见题卡参与。
 function mountHome(initial) {
-  root.insertAdjacentHTML('afterbegin', heroMarkup())
+  const featured = items.slice(0,3)
+  root.insertAdjacentHTML('afterbegin', heroMarkup(featured))
   const story = root.querySelector('.story')
   const hero = story.querySelector('.hero')
   const stage = story.querySelector('#deck')
   const dots = [...story.querySelectorAll('.dots button')]
-  const cards = [...stage.children]
+  const cards = [...stage.querySelectorAll('.challenge')]
   const catalog = root.querySelector('.catalog')
   const targets = cards.map(el => catalog.querySelector(`[data-id="${el.dataset.id}"]`))
   const controller = new AbortController()
   const {signal} = controller
   const deck = createDeck({stage, cards, initial, reduced: reducedMotion, onChange(index) {
-    story.querySelector('.index').innerHTML = `<b>0${index+1} / 03</b>${items[index].title}`
+    story.querySelector('.index').innerHTML = `<b>0${index+1} / 0${featured.length}</b>${featured[index].title}`
     dots.forEach((dot,i) => dot.setAttribute('aria-pressed',i === index))
   }})
   dots.forEach((dot,i) => { dot.onclick = () => deck.go(i) })
@@ -74,8 +77,9 @@ function mountHome(initial) {
     cards.forEach(el => el.classList.remove('spreading','compact'))
     const stageRect = stage.getBoundingClientRect()
     paths = cards.map((el,i) => {
+      const tile = targets[i]?.querySelector('.art')
+      if (!tile?.isConnected) return null
       const dest = targets[i].getBoundingClientRect()
-      const tile = targets[i].querySelector('.art')
       const matrix = new DOMMatrix(getComputedStyle(el).transform)
       return {
         x: stageRect.x + el.offsetLeft,
@@ -109,13 +113,17 @@ function mountHome(initial) {
     hero.style.setProperty('--release',amount)
     setNav(open ? 1 : 0)
     cards.forEach((el,i) => {
+      const start = paths[i]
+      if (!start) {
+        el.style.opacity = 1-fade
+        return
+      }
       targets[i].style.opacity = landing
       el.classList.toggle('spreading', amount > 0)
       if (!amount) {
         el.classList.remove('compact')
         return
       }
-      const start = paths[i]
       const local = clamp((amount - .045*i)/.91)
       const t = local * local * (3 - 2*local)
       const interpolate = (a,b) => a + (b-a)*t
@@ -180,12 +188,13 @@ function mountHome(initial) {
   },{signal,passive:true})
   window.addEventListener('keydown',e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,button')) return
-    if (e.key === 'Home' && scrollY > 0) {
+    // 明确的首尾定位不与滚动停顿后的吸附竞争。
+    if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
-      tweenTo(0)
+      tweenTo(e.key === 'Home' ? 0 : document.documentElement.scrollHeight - innerHeight)
       return
     }
-    if (['PageDown','PageUp','Home','End','ArrowDown','ArrowUp',' '].includes(e.key)) interrupt()
+    if (['PageDown','PageUp','ArrowDown','ArrowUp',' '].includes(e.key)) interrupt()
   },{signal})
   function resize() {
     const wasOpen = previous === 1
@@ -233,7 +242,7 @@ function mountHome(initial) {
       catalog.inert = false
       catalog.style.opacity = ''
       catalog.style.transform = ''
-      targets.forEach(el => { el.style.opacity = '' })
+      targets.forEach(el => { if (el) el.style.opacity = '' })
     }
   }
 }
