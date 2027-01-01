@@ -39,3 +39,5 @@ TayaGi SecLabX*.md
 .vscode/
 Thumbs.db
 .DS_Store
+node_modules/
+coverage/
