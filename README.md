@@ -2,7 +2,7 @@
 
 面向个人练习的中文网络安全学习平台。学员按方向和难度选题，阅读题面或案例材料，逐问作答，在个人主页继续上次的练习。管理员负责题目、材料、发布与复核。
 
-**阶段 02 · 方案确认。** 建议先用 CTFd 社区版验证个人练习与逐问计分。独立环境和案例汇总仍有缺口，尚未确定最终平台。本仓库暂无可运行版本、可访问站点或已验收题目。
+**阶段 02 · 方案确认。** 按完整产品选型，当前没有通过核心流程验证的候选。首轮直接使用平台自带的学员端和管理后台。本仓库暂无可运行版本、可访问站点或已验收题目。
 
 [部署与恢复约定](docs/DEPLOY.md) · [出题与验收约定](docs/ADD-CHALLENGE.md) · [提交记录](https://github.com/MyIsmeee/TayaGi-SecLabX/commits/main/)
 
@@ -11,17 +11,17 @@
 | 交接项 | 当前结论 |
 | --- | --- |
 | 最近核对 | 2027-01-01，核对三套平台发布版和上游测试源码。未运行平台或接入真实账号 |
-| 已完成 | 首版范围、验收用例、[平台对照](#平台对照)、[计分验证方案](docs/ADD-CHALLENGE.md#两种建题方式的对照) |
+| 已完成 | 首版范围、验收用例、[平台对照](#平台对照)、[案例验收](docs/ADD-CHALLENGE.md#共享材料的案例) |
 | 历史成果 | 当前远端仅有 main，无标签。本地项目和已检查的备份目录未找到旧原型或身份方案源码。保留需求线索，不计入已交付功能 |
-| 下一步 | 确认下方四项选择。用两名合成学员复核同一案例的两种建题方式，记录实际得分、题数和重登后的状态 |
-| 当前阻塞 | P0-04 案例汇总及 P0-05 个人限时环境尚无已验证方案。未通过前不能宣告首版完成 |
+| 下一步 | 先查候选产品能否由管理员直接建立一案多问，再用原配学员端验证作答、续学与成绩。没有完整案例能力的产品先标明缺口 |
+| 当前阻塞 | P0-04 与 P0-06 需要同一套案例、进度和计分规则。P0-05 个人限时环境也未验证。以上条件均保留 |
 
 ### 开发顺序
 
 | 阶段 | 本阶段结束时应能复核的结果 | 进度 |
 | --- | --- | --- |
 | 01 工程规划 | 范围、交接位置和首版验收条件可从仓库首页找到 | 已完成 |
-| 02 方案确认 | 核对候选平台，说明扩展成本，确认首轮验证范围与规则 | 对照完成，待确认 |
+| 02 方案确认 | 核对候选平台，用平台自带界面验证核心流程，确认产品取舍 | 已做资料对照，完整流程待验 |
 | 03 个人练习 | 学员能从题库进入一题，提交、续学并核对得分。管理员能发布和下架该题 | 未开始 |
 | 04 环境与内容 | 复核限时环境、多人隔离、异常回收和三类样例题 | 未开始 |
 | 05 试点验收 | 逐项核对 P0，完成恢复演练，记录实际开放范围与发布版本 | 未开始 |
@@ -54,32 +54,43 @@
 | P2 | 限时考试、赛事报名、课程与荣誉、解题式人机验证、统一管理入口、独立的自动化参与榜单 |
 | 暂不纳入 | AWD、多语言、复杂审计、自建第二套账号或管理后台、直接修改上游核心、搬运第三方题目与素材 |
 
+## 架构约束
+
+**不采用自研学员前端对接 CTFd 等平台，再靠适配代码拼接业务的方案。** 参考站用来提炼学员任务，保留所选产品原有的操作流程和页面结构。
+
+| 检查点 | 通过条件 | 应停止的做法 |
+| --- | --- | --- |
+| 学员端与后台 | 同一产品提供登录、练习、成绩和内容管理。首次验证使用原配界面 | 另建学员应用，用接口代理把多个系统拼成一套流程 |
+| 案例与计分 | 后台能维护案例和小问关系，平台统一保存进度并计算成绩 | 靠标题约定、前端映射表或同步脚本重组案例，另算分数、榜单或完成率 |
+| 外观与扩展 | 通过原配验证后，再用官方设置调整标识、配色、文案和布局 | 在主题、插件或浏览器存储里维护第二套业务状态，即使代码量很少也不采用 |
+| 升级与维护 | 关闭品牌定制后，原配页面仍能继续练习、查成绩、管理原有内容 | 修改上游核心、依赖私有接口，或升级后必须手工同步两份数据 |
+
+出现缺口时，先记录用户会失去的具体能力，继续比较其他完整产品。若没有候选满足要求，把需要保留和可以简化的体验交给项目负责人取舍。未经确认不删减 P0，也不自动转入自研。
+
 ## 平台对照
 
-优先让同一成熟平台管理账号、题库、判分、榜单和后台。先试原生配置，再评估官方主题与插件。定制前写清原生能力的缺口、复现依据、最小改动量、升级影响和替代方案，由项目负责人确认。
-
-**建议优先验证 CTFd 3.8.9 社区版的个人练习流程。** 学员无需建队，后台、单问判分和个人榜可以先用现成功能验证。若首版要求免费自托管且个人限时环境必须由上游原生提供，现有证据不足以选定任何一家。
+三套候选均未证明可用自带界面完成一案多问、逐问计分、整案统计和重登续学。单项功能数量或首轮自写代码行数不能决定平台优先级。
 
 下表按 2027-01-01 查到的最新正式发布版比较，发布日期为 UTC。链接指向上游发布记录、文档或版本源码。上游测试仅作阅读核对。
 
 | 候选与发布日期 | 个人练习、准入和成绩 | 限时环境与配额 | 扩展与运行成本 |
 | --- | --- | --- | --- |
-| [CTFd 3.8.9](https://github.com/CTFd/CTFd/releases/tag/3.8.9) · 2026-10-22 · [Apache-2.0](https://github.com/CTFd/CTFd/blob/3.8.9/LICENSE) | [个人模式、主题和插件](https://github.com/CTFd/CTFd/tree/3.8.9#features)。可限制注册与榜单可见性。逐问得分建议拆题，整案统计待验 | 官方 [Application Target](https://docs.ctfd.io/docs/custom-challenges/application-target/) 限托管或自托管企业版，按账号分配。链接持有者仍可能访问，个人访问控制、配额及回收须另验 | [上游 Compose](https://github.com/CTFd/CTFd/blob/3.8.9/docker-compose.yml) 含应用、代理、MariaDB 和 Redis。个人流程改造预计最少，环境缺口成本未定 |
+| [CTFd 3.8.9](https://github.com/CTFd/CTFd/releases/tag/3.8.9) · 2026-10-22 · [Apache-2.0](https://github.com/CTFd/CTFd/blob/3.8.9/LICENSE) | [个人模式、主题和插件](https://github.com/CTFd/CTFd/tree/3.8.9#features)。可限制注册与榜单可见性。多答案和前置题均未证明可以逐问得分并统一统计整案 | 官方 [Application Target](https://docs.ctfd.io/docs/custom-challenges/application-target/) 限托管或自托管企业版，按账号分配。链接持有者仍可能访问，个人访问控制、配额及回收须另验 | [上游 Compose](https://github.com/CTFd/CTFd/blob/3.8.9/docker-compose.yml) 含应用、代理、MariaDB 和 Redis。案例管理和个人环境均有待核实 |
 | [GZCTF v1.10.2](https://github.com/GZTimeWalker/GZCTF/releases/tag/v1.10.2) · 2026-12-28 · [AGPLv3 核心及单独受限组件](https://github.com/GZTimeWalker/GZCTF/blob/v1.10.2/LICENSE_ADDENDUM.txt) | [赛事、队伍、邀请码和分组榜](https://github.com/GZTimeWalker/GZCTF/blob/v1.10.2/README.zh.md)。有[个人练习数据模型](https://github.com/GZTimeWalker/GZCTF/blob/v1.10.2/src/GZCTF/Models/Data/ExerciseInstance.cs)，完整个人练习入口和逐问计分仍待核实 | [赛事模型](https://github.com/GZTimeWalker/GZCTF/blob/v1.10.2/src/GZCTF/Models/Data/Game.cs#L83-L91) 可限制队员数和每队同时运行数量。即使限一人一队，也需验证个人使用流程 | [PostgreSQL](https://gzctf.gzti.me/config/appsettings)，支持主题配色。管理组件和版权展示等有单独许可，定制前须核对具体文件 |
 | [rCTF v2.1.6](https://github.com/otter-sec/rctf/releases/tag/v2.1.6) · 2026-10-23 · [Apache-2.0](https://github.com/otter-sec/rctf/blob/v2.1.6/LICENSE) | [按队计分](https://github.com/otter-sec/rctf/blob/v2.1.6/apps/docs/src/content/docs/admin/scoring.md)，[上游明确保留公开题目列表和榜单](https://github.com/otter-sec/rctf/blob/v2.1.6/apps/docs/src/content/docs/meta/things-we-will-not-implement.md)。与站内榜试点有冲突 | [新版支持按队实例和时限](https://github.com/otter-sec/rctf/blob/v2.1.6/apps/docs/src/content/docs/integrations/instancer/index.md)，未确认逐人配额 | [应用、PostgreSQL 和 Redis](https://github.com/otter-sec/rctf/blob/v2.1.6/apps/docs/src/content/docs/installation/architecture.md)，有[主题扩展](https://github.com/otter-sec/rctf/blob/v2.1.6/apps/docs/src/content/docs/theming/index.md)。个人身份与可见性改动较大 |
 
 [旧版 rCTF](https://github.com/redpwn/rctf) 已归档，本表采用维护方 otter-sec 的版本。GZCTF 的[练习模式测试](https://github.com/GZTimeWalker/GZCTF/blob/v1.10.2/src/GZCTF.Integration.Test/Tests/Api/PracticeModeDeadlineTests.cs#L167)覆盖按队参赛和截止后练习，不能据此认定已支持长期个人积分榜。
 
-### 首轮需要确认的四项选择
+### 首轮验证与待定事项
 
 | 选择 | 建议 | 判断依据与未决项 |
 | --- | --- | --- |
-| 验证平台 | 先验证 CTFd 社区版，保留 P0-05 | 首轮只用原生配置，目标为零自写业务代码。若个人环境必须原生提供，先重新比较授权成本和队伍模式的影响 |
+| 验证平台 | 暂不指定首选 | 先核对同一产品的出题、练习与成绩页面是否共享完整的案例记录。只具备多答案或前置题功能不足以通过 |
 | 试点准入 | 邀请制，站内榜单 | [关闭公开注册和限制查看成绩](https://docs.ctfd.io/docs/settings/visibility-settings/)可验证基础可见性。发邀、撤权与重新加入按[账号约定](docs/DEPLOY.md#账号管理)单独验证 |
 | 计分 | 小问独立固定分，全答对才算一案，重复提交不加分 | 分别核对小问分数、整案数和正确率。不要用平台的已解题数直接代替案例数 |
-| 学员界面 | 先试官方主题和原生配置 | 验证筛选、收藏、材料阅读、恢复位置。若需要新增持久化数据或跨题统计，先列出原生缺口和升级成本再决定是否开发 |
+| 学员界面 | 直接使用产品自带页面 | 用默认界面检查筛选、收藏、材料阅读和恢复位置。功能缺口如实登记 |
 
-**验证顺序**先做 P0-01、03、04、06、07 的合成案例对照，再评估 P0-02 界面缺口。P0-05 独立验收，默认 30 分钟仅为拟议值。P0-08 和 P0-09 等平台确定后验证。工作量判断仅针对个人练习首轮，当前没有可靠依据估算整站代码行数或工期。
+**验证顺序**先用[同一份案例](docs/ADD-CHALLENGE.md#共享材料的案例)贯穿 P0-01 至 P0-04、P0-06 和 P0-07。P0-05 独立验收，默认 30 分钟仅为拟议值。P0-08 和 P0-09 等平台确定后验证。
 
 ## 开发进度如何延续
 
