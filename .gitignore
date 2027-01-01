@@ -1,0 +1,22 @@
+# Local-only inputs and results
+/private/
+/artifacts/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+*.pfx
+*.pem
+*.key
+
+# Build and test output
+node_modules/
+dist/
+bin/
+obj/
+coverage/
+playwright-report/
+test-results/
+TestResults/
+.vs/
