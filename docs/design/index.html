@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>靶场 · SecLabX</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="detail.css">
+  <script defer src="icons.js"></script>
+  <script defer src="covers.js"></script>
+  <script defer src="detail.js"></script>
+  <script defer src="design.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至内容</a>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="#/challenges" aria-label="SecLabX 靶场">
+        <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+          <defs>
+            <linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#58c4ff"/><stop offset="1" stop-color="#2855ef"/></linearGradient>
+          </defs>
+          <path fill="url(#fold)" d="m20 1 16 9-8 5-8-4-8 4 24 13-16 10L4 29l8-5 8 4 7-4L4 12Z"/>
+          <path fill="#264ddb" d="m4 12 8 4v8l-8 5zm24 3 8-5v18l-8-5z"/>
+          <path fill="#a0adff" d="m12 16 8-5 8 4-8 5z"/>
+        </svg>
+        <span>SecLab<span>X</span></span>
+      </a>
+      <nav aria-label="主导航"><a href="#/challenges" aria-current="true">靶场</a></nav>
+      <div class="tools">
+        <button id="scenes" popovertarget="scene-picker"></button>
+        <button id="theme" class="square"></button>
+        <button id="profile" aria-label="学员账户" popovertarget="account">林</button>
+      </div>
+    </div>
+  </header>
+  <section popover id="scene-picker" aria-label="切换设计稿状态"></section>
+  <section popover id="account" aria-label="学员账户">
+    <strong>林溪 · 示例学员</strong>
+    <p>离线设计稿。收藏、解出和主题仅保存在本机浏览器中。</p>
+    <button class="secondary" id="reset">重置示例数据</button>
+  </section>
+  <main id="content" tabindex="-1" class="wrap"></main>
+  <div id="feedback" role="status"></div>
+  <noscript>请启用 JavaScript 查看交互设计稿。</noscript>
+</body>
+</html>
