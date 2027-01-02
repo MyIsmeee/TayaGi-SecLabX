@@ -24,7 +24,10 @@ jobs:
           node-version-file: web/.node-version
 
       - name: Build and test API
+        env:
+          SECLABX_POSTGRES_TESTS: '1'
         run: |
+          dotnet tool restore
           dotnet restore server/SecLabX.slnx --locked-mode
           dotnet build server/SecLabX.slnx --configuration Release --no-restore
           dotnet test --solution server/SecLabX.slnx -c Release --no-build

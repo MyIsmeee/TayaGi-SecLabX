@@ -16,6 +16,7 @@
 在仓库根目录使用 [Node.js](web/.node-version) 和 [.NET SDK](global.json) 指定版本。网页、服务端与类型生成器分别锁定依赖。生成器使用独立的 TypeScript 6 编译器 API，网页按 TypeScript 7 严格检查。
 
 ```sh
+dotnet tool restore
 dotnet restore server/SecLabX.slnx --locked-mode
 dotnet build server/SecLabX.slnx -c Release --no-restore
 dotnet test --solution server/SecLabX.slnx -c Release --no-build
@@ -35,6 +36,23 @@ dotnet run --project server/SecLabX.Api -c Release --no-build -- --urls http://1
 npm run dev --prefix web
 ```
 
-[服务端配置](server/SecLabX.Api/appsettings.json)中的 `Identity:LookupTimeoutSeconds` 控制单次本站会话核验时限，默认 3 秒，允许 1–60 的整数。可用环境变量 `Identity__LookupTimeoutSeconds` 覆盖，重启生效。网页单次请求最多等待 10 秒，超时隐藏受保护内容并允许重试。
+### 数据库与准入
+
+在有 Docker 的隔离开发环境设置 `SECLABX_POSTGRES_TESTS=1`，再执行上面的 `dotnet test`。Testcontainers 使用[固定镜像](server/SecLabX.Tests/PostgreSql/PostgreSqlFixture.cs)创建临时 PostgreSQL 19 数据库。CI 开启此项，未设置时本地测试明确标为跳过。集成测试使用独立配置，不读取站点数据库。
+
+发布前可在根目录生成供审核的幂等迁移脚本。应用启动不会自行迁移数据库。
+
+```sh
+dotnet ef migrations script --project server/SecLabX.Api --configuration Release --no-build --context AccountDbContext --idempotent
+```
+
+[服务端配置](server/SecLabX.Api/appsettings.json)用下列环境变量覆盖，重启生效。时间配置仅影响后续操作，不改写已签发记录。
+
+| 变量 | 默认值 | 范围与含义 |
+| --- | --- | --- |
+| `Database__ConnectionString` | 未设置 | 单独注入 PostgreSQL 连接，必须指定主机和库名，禁止启用参数日志或详细错误。缺省时拒绝受保护访问 |
+| `Identity__LookupTimeoutSeconds` | 3 | 1–60 秒。网页请求另有 10 秒上限 |
+| `Identity__InvitationDays` | 7 | 1–365 天，邀请有效期 |
+| `Identity__SessionHours` | 12 | 1–720 小时，本站会话有效期 |
 
 [协作规则](AGENTS.md) · [架构与接口](docs/adr/0001-web.md) · [领域与计分](docs/domain.md) · [网页规范](docs/ui.md) · [验证计划](docs/research.md)

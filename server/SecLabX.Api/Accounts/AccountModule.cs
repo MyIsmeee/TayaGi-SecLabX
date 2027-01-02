@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SecLabX.Api.Accounts.Persistence;
 
 namespace SecLabX.Api.Accounts;
 
@@ -17,11 +20,18 @@ internal static class AccountModule
         services.AddOptions<IdentityOptions>()
             .Configure(options =>
             {
-                if (configuration["Identity:LookupTimeoutSeconds"] is { } value)
-                    options.LookupTimeoutSeconds = int.TryParse(value, out var seconds) ? seconds : 0;
+                int Read(string key, int fallback) => configuration[$"Identity:{key}"] is not { } value
+                    ? fallback : int.TryParse(value, out var number) ? number : 0;
+                options.LookupTimeoutSeconds = Read(nameof(options.LookupTimeoutSeconds), options.LookupTimeoutSeconds);
+                options.InvitationDays = Read(nameof(options.InvitationDays), options.InvitationDays);
+                options.SessionHours = Read(nameof(options.SessionHours), options.SessionHours);
             })
             .Validate(options => options.LookupTimeoutSeconds is >= 1 and <= 60,
                 "Identity:LookupTimeoutSeconds 必须为 1 至 60 的整数。")
+            .Validate(options => options.InvitationDays is >= 1 and <= 365,
+                "Identity:InvitationDays 必须为 1 至 365 的整数。")
+            .Validate(options => options.SessionHours is >= 1 and <= 720,
+                "Identity:SessionHours 必须为 1 至 720 的整数。")
             .ValidateOnStart();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -44,7 +54,23 @@ internal static class AccountModule
                     return Task.CompletedTask;
                 };
             });
-        services.AddSingleton<ISessionDirectory, UnavailableDirectory>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddOptions<DatabaseOptions>()
+            .Configure(options => options.ConnectionString = configuration["Database:ConnectionString"])
+            .Validate(options => options.IsValid(), "Database:ConnectionString 必须指定有效的数据库主机和库名。")
+            .ValidateOnStart();
+        if (configuration["Database:ConnectionString"] is null)
+        {
+            services.AddSingleton<ISessionDirectory, UnavailableDirectory>();
+        }
+        else
+        {
+            services.AddDbContext<AccountDbContext>((sp, db) =>
+                db.UseNpgsql(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString,
+                    AccountDbContext.Configure));
+            services.AddScoped<AccountStore>();
+            services.AddScoped<ISessionDirectory>(sp => sp.GetRequiredService<AccountStore>());
+        }
         services.AddScoped<SessionAccess>();
         services.AddScoped<IAuthorizationHandler>(sp => sp.GetRequiredService<SessionAccess>());
         services.AddAuthorization(options =>

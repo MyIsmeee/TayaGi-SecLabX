@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace SecLabX.Api.Accounts;
 
@@ -11,7 +12,7 @@ internal interface ISessionDirectory
     Task<Member?> FindActiveMemberAsync(string sessionId, CancellationToken cancellationToken);
 }
 
-// 正式数据适配器接入前一律拒绝，测试替身只在测试程序集注册。
+// 没有配置数据库时保留匿名入口，拒绝所有受保护请求。
 internal sealed class UnavailableDirectory : ISessionDirectory
 {
     public Task<Member?> FindActiveMemberAsync(string sessionId, CancellationToken cancellationToken)
@@ -21,11 +22,13 @@ internal sealed class UnavailableDirectory : ISessionDirectory
 internal sealed class IdentityOptions
 {
     public int LookupTimeoutSeconds { get; set; } = 3;
+    public int InvitationDays { get; set; } = 7;
+    public int SessionHours { get; set; } = 12;
 }
 
 internal sealed record SiteAccess(bool RequireAdmin) : IAuthorizationRequirement;
 
-internal sealed class SessionAccess(ISessionDirectory directory, IOptions<IdentityOptions> options)
+internal sealed class SessionAccess(ISessionDirectory directory, IOptions<IdentityOptions> options, ILogger<SessionAccess> logger)
     : AuthorizationHandler<SiteAccess>
 {
     // 请求作用域内只使用本次校验结果，不从身份提供方的角色或浏览器参数推导本站权限。
@@ -47,6 +50,11 @@ internal sealed class SessionAccess(ISessionDirectory directory, IOptions<Identi
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
+            return;
+        }
+        catch (Exception error) when (error is NpgsqlException or TimeoutException)
+        {
+            logger.LogWarning("本站会话存储暂时不可用，拒绝本次访问。");
             return;
         }
         if (timeout.IsCancellationRequested || member is null || requirement.RequireAdmin && !member.CanAdmin)

@@ -111,11 +111,13 @@ public sealed class SessionTests
         Assert.True(response.Headers.CacheControl?.NoStore);
     }
 
-    private sealed class TestHost(bool identified = false, ISessionDirectory? directory = null)
+    internal sealed class TestHost(bool identified = false, ISessionDirectory? directory = null,
+        string? connection = null, string sessionId = "test-session")
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            if (connection is not null) builder.UseSetting("Database:ConnectionString", connection);
             builder.ConfigureLogging(logging => logging.ClearProviders());
             builder.ConfigureTestServices(services =>
             {
@@ -124,6 +126,7 @@ public sealed class SessionTests
                     services.AddSingleton(directory);
                 if (identified)
                 {
+                    services.AddSingleton(new TestIdentity(sessionId));
                     services.AddAuthentication("Test")
                         .AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { });
                 }
@@ -144,12 +147,14 @@ public sealed class SessionTests
         }
     }
 
+    private sealed record TestIdentity(string SessionId);
+
     private sealed class TestAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger, UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+        ILoggerFactory logger, UrlEncoder encoder, TestIdentity subject) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            var identity = new ClaimsIdentity([new Claim("sid", "test-session"),
+            var identity = new ClaimsIdentity([new Claim("sid", subject.SessionId),
                 new Claim(ClaimTypes.Role, "Admin")], Scheme.Name);
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name);
             return Task.FromResult(AuthenticateResult.Success(ticket));
