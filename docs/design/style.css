@@ -110,6 +110,7 @@ button:disabled { opacity: .48; cursor: default; }
 #scene-picker [aria-pressed=true] { color: var(--accent); background: var(--tint); }
 #feedback:not(:empty) {
   position: fixed;
+  z-index: 19;
   bottom: 32px;
   left: 50%;
   transform: translateX(-50%);

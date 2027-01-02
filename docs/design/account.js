@@ -102,10 +102,11 @@ function renderAccount(query, saved = {}) {
   </section>`
   if (tab === 'security') root.querySelector('#account-logout').onclick = () => leaveAccount('#/')
   refreshAccount()
-  if (saved.id) restorePosition(saved)
-  else if (!menu.contains(document.activeElement)) {
-    root.querySelector(initial ? 'h1' : '#account-title').focus({preventScroll:true})
-  }
+  if (saved.id) return restorePosition(saved)
+  if (saved.y !== undefined) restorePosition(saved)
+  const focus = menu.contains(document.activeElement) || saved.y !== undefined
+    ? menu.querySelector('[aria-current]') : root.querySelector(initial ? 'h1' : '#account-title')
+  focus.focus({preventScroll:true})
 }
 
 function refreshAccount(favorite) {
