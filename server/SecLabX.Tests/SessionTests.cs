@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SecLabX.Api.Accounts;
@@ -93,10 +94,13 @@ public sealed class SessionTests
     [InlineData("invalid-value")]
     public async Task RejectsInvalidTimeoutAtStartup(string value)
     {
-        await using var host = new TestHost();
-        await using var configured = host.WithWebHostBuilder(builder =>
-            builder.UseSetting("Identity:LookupTimeoutSeconds", value));
-        var exception = Assert.Throws<OptionsValidationException>(() => configured.CreateClient());
+        // 直接等待宿主启动，避免 WebApplicationFactory 在启动失败后访问已释放的服务。
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration["Identity:LookupTimeoutSeconds"] = value;
+        builder.Services.AddAccounts(builder.Configuration);
+        using var host = builder.Build();
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(
+            () => host.StartAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Identity:LookupTimeoutSeconds 必须为 1 至 60 的整数。", exception.Message);
     }
 
