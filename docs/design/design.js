@@ -63,6 +63,9 @@ function backLink() {
   const origin = history.state?.origin
   const fromHero = origin === '#/'
   const arrow = icon('arrow-left',17)
+  if (origin?.startsWith('#/account')) {
+    return `<a href="${escapeHTML(origin)}" data-return>${arrow}返回账户中心</a>`
+  }
   return (fromHero ? `<a href="#/" data-return>${arrow}返回首页</a>` : '') +
     `<a href="${escapeHTML(fromHero ? '#/challenges' : origin || '#/challenges')}" ${fromHero ? '' : 'data-return'}>
       ${fromHero ? '' : arrow}返回靶场</a>`
@@ -136,7 +139,7 @@ function restoreListFocus(saved) {
   const cards = [...root.querySelectorAll('#results article')]
   const slot = saved.pos - ((filters?.page || 1) - 1) * pageSize
   const target = cards.find(card => card.dataset.id === saved.id) || cards[Math.min(slot, cards.length - 1)]
-  const link = target?.querySelector(saved.type) || root.querySelector('.empty button')
+  const link = target?.querySelector(saved.type) || root.querySelector('.empty button, .empty a')
   link?.focus({ preventScroll: true })
   link?.scrollIntoView({ block: 'nearest' })
 }
@@ -210,9 +213,11 @@ async function route() {
     path = membership.active ? '/join' : '/login'
     if (location.hash !== '#'+path) history.replaceState(history.state,'','#'+path)
   }
-  if (canPractice() && (path === '/' || gated(path)) && path !== '/admin') {
+  const management = path === '/admin'
+  if (canPractice() && (path === '/' || gated(path)) && (!management || canAdmin())) {
     try {
-      const needed = [loadExample('practice.js')]
+      const needed = [loadExample(management ? 'admin.js' : 'practice.js')]
+      if (path === '/account') needed.push(loadExample('account.js'))
       if (isExercise(path)) needed.push(loadExample('detail.js'))
       if (path === '/leaderboard') needed.push(loadExample('leaderboard.js'))
       await Promise.all(needed)
@@ -220,10 +225,10 @@ async function route() {
       if (navigationSequence !== id) return
       discardPrivateView()
       home = false
-      return renderMissing('本地题库加载失败，请检查网页稿文件是否完整')
+      return renderMissing('页面加载失败，请检查网页稿文件是否完整')
     }
     if (navigationSequence !== id || !canPractice()) return
-    preparePractice()
+    if (!management) preparePractice()
   }
   const next = isExercise(path) ? itemById.get(path.slice('/challenges/'.length)) : null
   const saved = history.state || {}
@@ -238,7 +243,16 @@ async function route() {
     window.scrollTo(0,0)
     if (home) return renderHome(saved)
     if (path === '/login' || path === '/join') return showAccess(path.slice(1))
-    if (path === '/admin') return showAccess('denied')
+    if (management) {
+      if (!canAdmin()) return showAccess('denied')
+      updateHeader('admin')
+      document.title = '本站管理 · SecLabX'
+      return renderAdmin()
+    }
+    if (path === '/account') {
+      updateHeader('account')
+      return renderAccount(query,saved)
+    }
     if (path === '/leaderboard') {
       updateHeader('ranking')
       document.title = '排行榜 · SecLabX'
@@ -247,7 +261,7 @@ async function route() {
     if (current) {
       updateHeader('detail')
       document.title = current.title + ' · 靶场 · SecLabX'
-      setNav(saved.origin?.includes('fav=1') ? 2 : 1)
+      setNav(saved.origin?.startsWith('#/account') ? -1 : saved.origin?.includes('fav=1') ? 2 : 1)
       renderDetail(current,scene)
       root.querySelector('h1').focus({preventScroll:true})
     } else if (path === '/challenges') {
@@ -268,7 +282,8 @@ root.addEventListener('click', event => {
     else state.favorites.push(item.id)
     save()
     syncData()
-    if (!current && !home && filters.fav) {
+    if (root.querySelector('.account-page')) refreshAccount(favorite)
+    else if (!current && !home && filters?.fav) {
       const position = listFocus(favorite)
       drawResults(true)
       restoreListFocus(position)
@@ -306,8 +321,11 @@ document.addEventListener('click', event => {
   if (home && canPractice() && href === '#/challenges') return enterLibrary()
   if (home && href === '#/') return story.collapse()
   remember(link)
-  const origin = root.querySelector('#results') && href.startsWith('#/challenges/')
-    ? (home && (!canPractice() || !story.expanded) ? '#/' : listURL()) : null
+  let origin = null
+  if (root.querySelector('#results') && href.startsWith('#/challenges/')) {
+    if (root.querySelector('.account-page')) origin = location.hash
+    else origin = home && (!canPractice() || !story.expanded) ? '#/' : listURL()
+  }
   if (location.hash !== href) history.pushState({origin},'',href)
   route()
 })
@@ -324,7 +342,17 @@ here('#theme').onclick = () => {
   applyTheme()
 }
 
-function syncMembership() {
+// 角色单独变更不打断作答，也不重建首页卡组。
+function syncRoleView() {
+  closeMenus()
+  updateRoleMenu()
+  const path = location.hash.split('?')[0]
+  if (path === '#/admin' || path === '#/account') {
+    if (path === '#/admin' && !canAdmin()) root.replaceChildren()
+    return route()
+  }
+}
+function syncMembership(restored = false) {
   const active = membership.active
   const member = canPractice()
   membership = loadMembership()
@@ -336,6 +364,8 @@ function syncMembership() {
     discardPrivateView()
     return replaceRoute('#/')
   }
+  if (!restored && member && canPractice()) return syncRoleView()
+  if (restored && canPractice() && state) state = readRecord(active)
   route()
 }
 window.addEventListener('storage', event => {
@@ -351,6 +381,7 @@ window.addEventListener('storage', event => {
   const reset = state.reset !== previous.reset || event.newValue === null
   if (reset && typeof resetDetail === 'function') resetDetail()
   syncData()
+  if (root.querySelector('.account-page')) return refreshAccount()
   if (current && (reset || current.solved !== solved)) renderDetail(current,scene)
   else if (current) refreshCard(current)
   else if (home) items.slice(0,pageSize).forEach(refreshCard)
@@ -367,7 +398,7 @@ window.addEventListener('popstate', () => {
   route()
 })
 window.addEventListener('pageshow', event => {
-  if (event.persisted) syncMembership()
+  if (event.persisted) syncMembership(true)
 })
 initEntry()
 applyTheme()

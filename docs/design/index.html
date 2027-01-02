@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="detail.css">
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="entry.css">
+  <link rel="stylesheet" href="account.css">
+  <link rel="stylesheet" href="admin.css">
   <script defer src="icons.js"></script>
   <script defer src="membership.js"></script>
   <script defer src="public.js"></script>
@@ -69,11 +71,14 @@
       </select></label>
       <button id="reissue">模拟重新签发邀请</button>
     </div>
+    <button id="toggle-admin" hidden></button>
     <button id="revoke">模拟撤销本站资格</button>
     <button class="secondary" id="reset">重置示例数据</button>
   </section>
   <section popover id="account" aria-label="示例账户">
     <strong id="account-label"></strong>
+    <a class="secondary" href="#/account" id="account-link" hidden>账户中心</a>
+    <a class="secondary" href="#/admin" id="admin-link" hidden>本站管理</a>
     <a class="secondary" href="#/join" id="accept">查看邀请</a>
     <button id="scenes" popovertarget="scene-picker"></button>
     <button id="switch">切换示例身份</button>

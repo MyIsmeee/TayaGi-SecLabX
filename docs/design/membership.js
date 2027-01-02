@@ -48,9 +48,22 @@ function loadMembership() {
   return saved
 }
 let membership = loadMembership()
-function canPractice() {
-  const account = membership[membership.active]
+function canPractice(id = membership.active) {
+  const account = membership[id]
   return account?.member === true && !account.revoked
+}
+function canAdmin(id = membership.active) {
+  return canPractice(id) && membership[id].admin === true
+}
+// 预览工具只改当前学员的角色。撤销资格与重新加入均重建记录，不继承角色。
+function setAdminExample(enabled) {
+  const latest = loadMembership()
+  const id = membership.active
+  if (!id || id !== latest.active || !latest[id].member || latest[id].revoked) return false
+  membership = latest
+  membership[id].admin = enabled
+  saveMembership()
+  return true
 }
 function invitationFor(id, now = Date.now()) {
   const invite = membership[id]?.invite

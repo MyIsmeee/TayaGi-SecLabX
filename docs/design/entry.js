@@ -2,14 +2,19 @@
 const preview = {count:3, outage:false, failure:false}
 const here = selector => document.querySelector(selector)
 const isExercise = path => /^\/challenges\/[a-z0-9-]+$/i.test(path)
-const gated = path => path === '/challenges' || isExercise(path) || path === '/leaderboard' || path === '/admin'
+const gated = path => ['/challenges','/leaderboard','/account','/admin'].includes(path) || isExercise(path)
 
 function destination(hash) {
   const [path, query] = (hash || '').slice(1).split('?')
   if (path === '/challenges') return {href:hash, title:new URLSearchParams(query).get('fav') === '1' ? '我的收藏' : '靶场'}
   if (isExercise(path)) return {href:'#'+path, title:'题目详情'}
   if (path === '/leaderboard') return {href:'#/leaderboard',title:'排行榜'}
-  if (path === '/admin') return {href:'#/admin',title:'管理页'}
+  if (path === '/account') {
+    const tab = new URLSearchParams(query).get('tab')
+    const suffix = ['security','solved','favorites'].includes(tab) ? '?tab=' + tab : ''
+    return {href:'#/account' + suffix,title:'账户中心'}
+  }
+  if (path === '/admin') return {href:'#/admin',title:'本站管理'}
   return {href:'#/',title:'首页'}
 }
 
@@ -21,12 +26,23 @@ function retryNotice() {
   here('#notice-outage').checked = false
   renderNotice()
 }
+function updateRoleMenu() {
+  const member = canPractice()
+  const admin = canAdmin()
+  const user = accounts.find(a => a.id === membership.active)
+  const role = admin ? '本站管理员' : member ? '学员' : '未加入'
+  here('#account-label').textContent = user ? user.name + ' · ' + role : ''
+  here('#account-link').hidden = !member
+  here('#admin-link').hidden = !admin
+  here('#toggle-admin').hidden = !member
+  here('#toggle-admin').textContent = admin ? '模拟仅撤销管理角色' : '模拟授予管理角色'
+}
 function updateHeader(page) {
   const member = canPractice()
   const user = accounts.find(a => a.id === membership.active)
   here('#profile').hidden = !user
   here('#profile').textContent = user ? user.name[0] : ''
-  here('#account-label').textContent = user ? user.name + (member ? ' · 学员' : ' · 未加入') : ''
+  updateRoleMenu()
   here('#sign-in').hidden = !!user || page === 'login'
   here('#favorites').hidden = !member
   here('#ranking').hidden = !member
@@ -109,7 +125,7 @@ function showAccess(page, failure = false) {
       }
       route()
     },
-    onSwitch: () => leaveAccount('#/login', {pending,origin}),
+    onSwitch: () => leaveAccount('#/login', page === 'denied' ? {pending:destination(location.hash).href} : {pending,origin}),
     onRetry: () => showAccess(page),
     onIssue() {
       issueForCurrent('valid', Number(here('#invite-days').value))
@@ -144,6 +160,11 @@ function initEntry() {
   }
   here('#logout').onclick = () => leaveAccount('#/')
   here('#switch').onclick = () => leaveAccount('#/login')
+  here('#toggle-admin').onclick = () => {
+    if (!setAdminExample(!canAdmin())) return syncMembership()
+    syncRoleView()
+    announce(canAdmin() ? '已授予本站管理角色' : '已撤销管理角色，保留学员资格')
+  }
   here('#revoke').onclick = () => {
     revokeCurrent()
     discardPrivateView()

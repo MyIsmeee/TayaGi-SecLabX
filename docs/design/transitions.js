@@ -21,7 +21,7 @@ function changePage(item, entering, render) {
   if (!from) return render()
   document.documentElement.style.setProperty('--travel',entering ? '520ms' : '420ms')
   const compact = entering ? from.classList.contains('compact') :
-    location.hash.startsWith('#/challenges') || history.state?.expanded
+    location.hash.startsWith('#/challenges') || location.hash.startsWith('#/account') || history.state?.expanded
   assignLayers(from,true,compact)
   let to
   const active = document.startViewTransition(() => {

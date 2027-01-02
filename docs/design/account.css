@@ -1,0 +1,84 @@
+.account-page { max-width:1216px; padding:34px 0 56px; }
+.account-page h1 { font-size:26px; line-height:36px; margin:0 0 24px; letter-spacing:-.03em; }
+.account-page h1, #account-title { outline:none; }
+.account-layout {
+  display:grid; align-items:start; grid-template-columns:clamp(224px,21vw,288px) minmax(0,1fr);
+  gap:clamp(24px,3vw,44px);
+}
+.account-layout aside { position:sticky; top:calc(var(--bar) + 20px); }
+.account-pass {
+  --ax:0; --ay:0;
+  position:relative; aspect-ratio:1.65; container-type:inline-size; perspective:960px;
+  background:linear-gradient(120deg,#d1edff,#a9cfff 45%,#c8b5ff); border-radius:22px;
+  box-shadow:0 16px 32px -20px #384fa071; user-select:none;
+}
+[data-theme=dark] .account-pass { background:linear-gradient(120deg,#223d64,#43529c 55%,#614c9d); }
+.account-pass .pass-face {
+  border-radius:inherit; pointer-events:none; backdrop-filter:none;
+  transform:rotateY(calc(var(--ax)*5deg)) rotateX(calc(var(--ay)*-5deg));
+}
+.account-pass .pass-label { font-size:3.3cqw; }
+.account-pass .pass-face strong { font-size:10cqw; }
+.pass-holder { position:absolute; bottom:13%; left:7.5%; font-size:16px; font-weight:600; }
+.account-menu {
+  display:grid; position:relative; isolation:isolate; margin-top:22px; padding:6px; border-radius:19px;
+  background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.account-menu::before {
+  content:''; position:absolute; inset:6px 6px auto; height:46px; z-index:-1; border-radius:14px;
+  background:var(--tint); transform:translateY(calc(var(--selected) * 100%));
+  transition:transform .27s cubic-bezier(.2,.82,.2,1.06);
+}
+.account-menu a {
+  display:flex; align-items:center; gap:12px; height:46px; padding:0 16px;
+  border-radius:14px; color:var(--muted); transition:color .16s;
+}
+.account-menu a:hover { color:var(--text); }
+.account-menu [aria-current] { color:var(--accent); font-weight:600; }
+.account-menu span { margin-left:auto; font-variant-numeric:tabular-nums; }
+#account-title { margin:0 0 18px; font-size:20px; line-height:28px; letter-spacing:-.02em; }
+.account-panel {
+  padding:26px 30px; background:var(--surface); border-radius:20px;
+  box-shadow:var(--shadow); border:1px solid var(--line);
+  animation:account-in .26s var(--ease);
+}
+@keyframes account-in { from { opacity:0; transform:translateY(7px); } }
+.account-panel + .account-panel { margin-top:16px; }
+.account-panel h3 { margin:0; font-size:17px; }
+.account-panel p { margin:7px 0 18px; line-height:24px; color:var(--muted); }
+.account-panel details { border-top:1px solid var(--line); }
+.account-panel summary {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 0; font-weight:600; cursor:pointer; list-style:none;
+}
+.account-panel summary:hover { color:var(--accent); }
+.account-panel details p { margin:0 0 16px; }
+.account-panel summary svg { transition:transform .22s var(--ease); }
+.account-panel details[open] svg { transform:rotate(180deg); }
+.account-panel details:last-child { margin-bottom:-12px; }
+.account-identity, .account-actions, .account-panel dl div, .account-panel dd {
+  display:flex; align-items:center; gap:12px;
+}
+.account-identity strong { font-size:18px; }
+.account-identity span:last-child { color:var(--muted); font-size:13px; }
+.account-panel dl { margin:24px 0; }
+.account-panel dl div { padding:16px 0; border-top:1px solid var(--line); justify-content:space-between; }
+.account-panel dl div:last-child { border-bottom:1px solid var(--line); }
+.account-panel dt { color:var(--muted); }
+.account-panel dd { margin:0; font-weight:600; gap:5px; }
+.account-actions { justify-content:flex-end; }
+.account-panel :is(.primary,.secondary) { min-height:39px; padding-inline:16px; border-radius:12px; }
+.account-page #results.grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.account-page .empty { border:1px solid var(--line); }
+.account-page .empty h2 { font-size:18px; margin:0; }
+.account-page .empty .primary { padding-inline:18px; border-radius:12px; }
+@media (max-width:1290px) {
+  .account-page #results.grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:900px) {
+  .account-page #results.grid { grid-template-columns:minmax(0,1fr); }
+  .account-panel { padding:20px; }
+}
+@media (max-height:570px) {
+  .account-layout aside { position:static; }
+}

@@ -1,0 +1,67 @@
+#account :is(#account-link,#admin-link) {
+  margin-bottom:4px;
+  background:transparent;
+  color:var(--text);
+}
+#account :is(#account-link,#admin-link):hover { background:var(--tint); color:var(--accent); }
+.admin { max-width:1080px; padding:34px 0 56px; }
+.admin-banner {
+  position:relative;
+  overflow:hidden;
+  padding:28px 34px;
+  border-radius:24px;
+  background:radial-gradient(ellipse 54% 160% at 70% 0,#b9eaffae,transparent),
+    linear-gradient(111deg,#f2f8ff,#dce8ff 54%,#cec6ff);
+  box-shadow:inset 0 1px 2px #ffffffc2,0 0 0 1px var(--line),0 14px 32px -22px #36469e52;
+}
+[data-theme=dark] .admin-banner {
+  background:radial-gradient(ellipse 52% 155% at 66% 0,#165778,transparent),
+    linear-gradient(111deg,#202e48,#27395f 54%,#443681);
+  box-shadow:inset 0 1px #ffffff29,0 0 0 1px var(--line);
+}
+.admin h1 { margin:0; font-size:32px; line-height:42px; letter-spacing:-.03em; outline:none; }
+.admin p { margin:4px 0 18px; color:var(--muted); }
+.admin a { border-radius:24px; padding:0 18px; }
+.admin-art {
+  position:absolute;
+  width:32%;
+  height:100%;
+  right:4%;
+  top:0;
+  pointer-events:none;
+}
+.admin-art::before,.admin-art::after {
+  content:'';
+  position:absolute;
+  inset:17% -60% 13% -50%;
+  border-radius:50%;
+  transform:rotate(-18deg);
+  border-bottom:1px solid #fffb;
+  box-shadow:0 10px 6px -9px #fff8,0 20px 30px -22px #667feb7a;
+}
+.admin-art::after { transform:rotate(-15deg); opacity:.65; }
+.admin-art img {
+  position:absolute; height:98%; top:1%; left:50%;
+  transform:translateX(-50%) rotate(-24deg);
+  filter:drop-shadow(0 14px 12px #23248738);
+  transition:transform .55s var(--ease);
+}
+.admin-banner:hover img { transform:translateX(-50%) rotate(-16deg) scale(1.035); }
+.admin-head { margin:32px 0 16px; display:flex; align-items:center; justify-content:space-between; }
+.admin h2 { font-size:21px; letter-spacing:-.02em; margin:0; }
+.admin table { table-layout:fixed; }
+.admin :is(th,td):nth-child(n) { text-align:left; width:auto; padding:16px clamp(12px,2vw,28px); }
+.admin th:first-child { width:23%; }
+.admin :is(th,td):last-child { width:24%; text-align:right; }
+.admin td[colspan] { text-align:center; color:var(--muted); }
+.admin-member { color:var(--success); font-weight:600; }
+.admin-member::before {
+  content:''; display:inline-block; width:7px; height:7px;
+  border-radius:50%; background:currentColor; margin:0 8px 2px 0;
+}
+.admin .admin-note { margin:16px 6px; font-size:13px; }
+@media(max-width:900px) {
+  .admin :is(th,td):nth-child(n) { padding-inline:10px; }
+  .admin .rank-avatar { display:none; }
+  .admin th:first-child { width:19%; }
+}
