@@ -8,13 +8,18 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="detail.css">
+  <link rel="stylesheet" href="access.css">
+  <link rel="stylesheet" href="entry.css">
   <script defer src="icons.js"></script>
+  <script defer src="membership.js"></script>
+  <script defer src="public.js"></script>
+  <script defer src="access.js"></script>
+  <script defer src="entry.js"></script>
   <script defer src="cards.js"></script>
   <script defer src="deck.js"></script>
   <script defer src="home.js"></script>
   <script defer src="catalog.js"></script>
   <script defer src="transitions.js"></script>
-  <script defer src="detail.js"></script>
   <script defer src="design.js"></script>
 </head>
 <body>
@@ -31,20 +36,48 @@
         TayaGi
       </a>
       <nav aria-label="主导航" id="navigation">
-        <a href="#/">首页</a><a href="#/challenges">靶场</a><a href="#/challenges?fav=1" id="favorites">收藏</a>
+        <a href="#/">首页</a><a href="#/challenges">靶场</a>
+        <a href="#/challenges?fav=1" id="favorites" hidden>收藏</a>
+        <a href="#/leaderboard" id="ranking" hidden>排行榜</a>
       </nav>
       <div class="tools">
+        <button id="preview-tools" class="square" popovertarget="preview" aria-label="预览设置" title="预览设置"></button>
         <button id="theme" class="square"></button>
-        <button id="profile" popovertarget="account" aria-label="示例账户与预览设置">林</button>
+        <a id="sign-in" href="#/login">登录</a>
+        <button id="profile" popovertarget="account" aria-label="示例账户" hidden></button>
       </div>
     </div>
   </header>
   <section popover id="scene-picker" aria-label="切换设计稿状态"></section>
-  <section popover id="account" aria-label="学员账户">
-    <strong>林溪 · 示例学员</strong>
-    <p>离线设计稿。收藏、解出和主题仅保存在本机浏览器中。</p>
-    <button id="scenes" popovertarget="scene-picker"></button>
+  <section popover id="preview" aria-label="预览设置">
+    <strong>预览设置</strong>
+    <p>离线演示，仅使用虚构身份和本地样例。</p>
+    <label>公开题目<select id="public-count">
+      <option value="3">3 道</option><option value="2">2 道</option><option value="1">1 道</option><option value="0">无</option>
+    </select></label>
+    <label>模拟公告故障<input type="checkbox" id="notice-outage"></label>
+    <label>模拟本次操作失败<input type="checkbox" id="simulate-failure"></label>
+    <div id="invitation-tools">
+      <label>邀请状态<select id="invite-mode">
+        <option value="valid">有效</option><option value="expired">已过期</option>
+        <option value="used">已使用</option><option value="cancelled">已撤销</option>
+        <option value="mismatch">身份不符</option><option value="none">无邀请</option>
+      </select></label>
+      <label>新邀请有效期<select id="invite-days">
+        <option value="1">1 天</option><option value="3">3 天</option>
+        <option value="7">7 天</option><option value="14">14 天</option>
+      </select></label>
+      <button id="reissue">模拟重新签发邀请</button>
+    </div>
+    <button id="revoke">模拟撤销本站资格</button>
     <button class="secondary" id="reset">重置示例数据</button>
+  </section>
+  <section popover id="account" aria-label="示例账户">
+    <strong id="account-label"></strong>
+    <a class="secondary" href="#/join" id="accept">查看邀请</a>
+    <button id="scenes" popovertarget="scene-picker"></button>
+    <button id="switch">切换示例身份</button>
+    <button id="logout">退出登录</button>
   </section>
   <main id="content" tabindex="-1"></main>
   <div id="feedback" role="status"></div>

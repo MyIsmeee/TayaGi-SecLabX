@@ -1,4 +1,4 @@
-function heroMarkup(featured) {
+function heroMarkup(featured, guest) {
   const multiple = featured.length > 1
   return `<div class="story">
     <div class="hero">
@@ -27,9 +27,10 @@ function heroMarkup(featured) {
           <h1>SecLabX</h1>
           <p>网络安全综合靶场</p>
           <a class="launch" href="#/challenges">进入靶场 ${icon('arrow-up-right',20)}</a>
+          ${guest ? `<button class="show-notice" aria-controls="public-notice">查看公告 ${icon('chevron-down',16)}</button>` : ''}
         </div>
         <section id="deck" ${multiple ? 'tabindex="0" aria-label="最新发布，左右拖动或用方向键翻页"' : 'aria-label="最新发布"'}>
-          ${featured.length ? featured.map(item => card(item,'home')).join('') :
+          ${featured.length ? featured.map(item => card(item,guest ? 'public-home' : 'home')).join('') :
             '<img class="static-cover" src="art/a.webp" alt="" draggable="false">'}
         </section>
         ${multiple ? `<div class="edge">
@@ -49,8 +50,9 @@ function heroMarkup(featured) {
 
 // 沿同一条轨迹展开与收回。相位取自实际滚动距离，只有首屏可见题卡参与。
 function mountHome(initial) {
-  const featured = items.slice(0,3)
-  root.insertAdjacentHTML('afterbegin', heroMarkup(featured))
+  const guest = !canPractice()
+  const featured = guest ? visiblePublicItems() : items.slice(0,3)
+  root.insertAdjacentHTML('afterbegin', heroMarkup(featured, guest))
   const story = root.querySelector('.story')
   const hero = story.querySelector('.hero')
   const stage = story.querySelector('#deck')
@@ -111,7 +113,7 @@ function mountHome(initial) {
     hero.style.setProperty('--fade',1-fade)
     hero.style.setProperty('--intro',1-clamp(amount*2.45))
     hero.style.setProperty('--release',amount)
-    setNav(open ? 1 : 0)
+    setNav(open && !guest ? 1 : 0)
     cards.forEach((el,i) => {
       const start = paths[i]
       if (!start) {
@@ -222,6 +224,15 @@ function mountHome(initial) {
     illuminate(event.clientX/innerWidth*2-1,event.clientY/innerHeight*2-1)
   },{signal})
   hero.addEventListener('pointerleave',() => illuminate(0,0),{signal})
+  if (guest) {
+    hero.querySelector('.show-notice').addEventListener('click', () => {
+      tweenTo(extent, () => {
+        const notice = catalog.querySelector('#public-notice')
+        notice?.focus({ preventScroll: true })
+        notice?.scrollIntoView({ block: 'nearest' })
+      })
+    }, { signal })
+  }
   resize()
   return {
     get index(){return deck.index},

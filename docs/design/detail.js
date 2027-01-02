@@ -20,7 +20,7 @@ const exercises = {
   c: {
     story: '纸飞机航线页把起点和终点分别写在两个属性中。请根据这段页面标记确认本次航程。',
     sample: '<div data-from="SZX" data-to="HGH">纸飞机 03</div>',
-    tasks: [{ question: '填写目的地的三字代码。', format: '三个英文字母', expected: 'HGH' }]
+    tasks: [{ question: '按原样填写目的地的三字代码。', format: '三个大写英文字母', expected: 'HGH' }]
   },
   d: {
     story: '花坛设计图使用不同颜色标记花种。每个格子里只种一株花，蓝色代表鸢尾。',
@@ -50,7 +50,7 @@ const exercises = {
   i: {
     story: '同一天录下的三盘磁带在搬运中打乱了顺序。每盘磁带上都标有开始录制的时间。',
     rows: [['磁带', '录制时间'], ['A', '14:05'], ['B', '09:15'], ['C', '11:40']],
-    tasks: [{ question: '按从早到晚排列磁带编号，中间不加分隔符。', format: '三个英文字母', expected: 'BCA' }]
+    tasks: [{ question: '按从早到晚排列磁带编号，中间不加分隔符。', format: '三个英文字母，大小写均可', expected: 'BCA', ignoreCase: true }]
   },
   j: {
     story: '一张纸的厚度为 0.1 毫米。每对折一次，厚度变为原来的两倍。忽略空气间隙和形变。',
@@ -72,6 +72,13 @@ const detailProgress = new Map()
 
 function resetDetail() {
   detailProgress.clear()
+}
+
+// 规则属于作答版本。示例只在题面明确允许时忽略英文字母大小写。
+function matchesAnswer(task, value) {
+  return task.ignoreCase === true
+    ? value.toLowerCase() === task.expected.toLowerCase()
+    : value === task.expected
 }
 
 function evidence({ rows, sample, csv }, removed) {
@@ -136,7 +143,7 @@ function renderDetail(item, scene) {
       ${updated ? `<p class="detail-notice">判分规则已更新。刷新后保留输入。${steps && !item.solved ? '所有步骤需重新作答。' : ''}</p>
         <button type="button" id="reload-task" class="secondary">${icon('refresh', 16)} 刷新题目</button>` : ''}
       ${passed ? `<p class="detail-success" role="status" tabindex="-1">${icon('check')}
-        ${item.solved ? '已解出' + (progress.earned == null ? '' : ' · 实得 ' + progress.earned + ' 分') : '此步骤已完成'}</p>` : `
+        ${item.solved ? '已解出 · 实得 ' + state.awards[item.id] + ' 分' : '此步骤已完成'}</p>` : `
         <form id="answer-form" autocomplete="off">
           <input id="answer" aria-label="答案" aria-describedby="answer-prompt detail-message" placeholder="输入答案 · ${task.format}" maxlength="80"
             required spellcheck="false" ${blocked ? 'readonly' : ''}>
@@ -173,8 +180,9 @@ function renderDetail(item, scene) {
     }
     form.onsubmit = event => {
       event.preventDefault()
-      if (blocked || submit.disabled) return
-      const answer = input.value.trim().normalize('NFKC').toLowerCase()
+      if (blocked || submit.disabled || !canPractice()) return
+      const answer = input.value
+      const author = membership.active
       if (scene === 'offline') {
         message.innerHTML = '连接中断，答案尚未提交。<button type="button">重试</button>'
         message.querySelector('button').onclick = () => {
@@ -189,8 +197,12 @@ function renderDetail(item, scene) {
       submit.textContent = '正在提交…'
       message.textContent = ''
       setTimeout(() => {
-        if (!form.isConnected) return
-        if (answer !== task.expected.toLowerCase()) {
+        if (!form.isConnected || !canPractice() || membership.active !== author) return
+        if (!matchesAnswer(task, answer)) {
+          if (!steps) {
+            state.wrong++
+            save()
+          }
           submit.disabled = false
           for (const button of stepButtons) button.disabled = false
           input.readOnly = false
@@ -204,7 +216,6 @@ function renderDetail(item, scene) {
         drafts[current] = ''
         if (tasks.some(step => step.required !== false) &&
             tasks.every((step,index) => step.required === false || done.has(index))) {
-          progress.earned = item.points
           markSolved(item)
           refreshCard(item)
         }
