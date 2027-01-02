@@ -1,0 +1,33 @@
+{
+  "name": "seclabx-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "26.x" },
+  "scripts": {
+    "dev": "vite",
+    "lint": "biome lint src tests vite.config.ts playwright.config.ts",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@tanstack/react-query": "5.109.0",
+    "@tanstack/react-router": "1.172.1",
+    "motion": "15.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

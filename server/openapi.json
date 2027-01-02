@@ -1,0 +1,123 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "SecLabX.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/account/session": {
+      "get": {
+        "tags": [
+          "SecLabX.Api"
+        ],
+        "operationId": "GetAccountSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "SiteSession": [ ]
+          }
+        ]
+      }
+    },
+    "/api/admin/session": {
+      "get": {
+        "tags": [
+          "SecLabX.Api"
+        ],
+        "operationId": "GetAdminSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "SiteSession": [ ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountSession": {
+        "required": [
+          "userId",
+          "displayName",
+          "canAdmin"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "canAdmin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminSession": {
+        "required": [
+          "operatorId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "operatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "SiteSession": {
+        "type": "apiKey",
+        "name": "__Host-SecLabX",
+        "in": "cookie"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "SecLabX.Api"
+    }
+  ]
+}

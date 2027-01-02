@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SecLabX.Api/SecLabX.Api.csproj" />
+  <Project Path="SecLabX.Tests/SecLabX.Tests.csproj" />
+</Solution>

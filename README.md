@@ -11,4 +11,30 @@
 - 从头像进入 `#/account`，查看资料、安全设置、已解题目和收藏。用“预览设置”模拟授予管理角色后，头像菜单出现“本站管理”。另开一页访问 `#/admin`，在原页仅撤销管理角色，可观察管理页失去访问权限、学员仍能作答。
 - “预览设置”也可切换公开题量、公告故障、登录与邀请状态，模拟撤销资格或重置示例。头像菜单可切换身份、退出和预览题库异常。禁用本地存储时状态仅在当前页面有效。
 
+## 正式工程
+
+在仓库根目录使用 [Node.js](web/.node-version) 和 [.NET SDK](global.json) 指定版本。网页、服务端与类型生成器分别锁定依赖。生成器使用独立的 TypeScript 6 编译器 API，网页按 TypeScript 7 严格检查。
+
+```sh
+dotnet restore server/SecLabX.slnx --locked-mode
+dotnet build server/SecLabX.slnx -c Release --no-restore
+dotnet test --solution server/SecLabX.slnx -c Release --no-build
+npm ci --prefix tools/contracts
+npm run generate --prefix tools/contracts
+npm ci --prefix web
+npm run lint --prefix web
+npm run build --prefix web
+```
+
+构建后端会更新 [OpenAPI](server/openapi.json)。接口变更时同时提交[生成类型](web/src/api/generated/)，[CI](.github/workflows/verify.yml) 复核差异。执行浏览器回归前在 `web` 目录运行 `npx playwright install chromium`，或将环境变量 `BROWSER_CHANNEL` 设为已安装的 `chrome` 或 `msedge`，再在该目录运行 `npm test`。
+
+本地联看时在两个终端分别运行以下命令，打开 Vite 输出的地址。网页通过同源 `/api` 访问本地后端。直接访问 `/account` 或 `/admin` 可核对未登录状态。正式站点没有示例身份入口。
+
+```sh
+dotnet run --project server/SecLabX.Api -c Release --no-build -- --urls http://127.0.0.1:5080
+npm run dev --prefix web
+```
+
+[服务端配置](server/SecLabX.Api/appsettings.json)中的 `Identity:LookupTimeoutSeconds` 控制单次本站会话核验时限，默认 3 秒，允许 1–60 的整数。可用环境变量 `Identity__LookupTimeoutSeconds` 覆盖，重启生效。网页单次请求最多等待 10 秒，超时隐藏受保护内容并允许重试。
+
 [协作规则](AGENTS.md) · [架构与接口](docs/adr/0001-web.md) · [领域与计分](docs/domain.md) · [网页规范](docs/ui.md) · [验证计划](docs/research.md)

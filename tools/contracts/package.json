@@ -1,0 +1,12 @@
+{
+  "name": "seclabx-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openapi-ts -i ../../server/openapi.json -o ../../web/src/api/generated -p @hey-api/typescript --no-log-file"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "typescript": "6.0.3"
+  }
+}
