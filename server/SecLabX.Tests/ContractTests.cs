@@ -7,6 +7,26 @@ namespace SecLabX.Tests;
 public sealed class ContractTests
 {
     [Fact]
+    public void PublishingRequiresAntiforgeryAndSeparatesPrivateRules()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "openapi.json");
+        using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+        var root = document.RootElement;
+        var post = root.GetProperty("paths").GetProperty("/api/admin/challenges").GetProperty("post");
+        var header = Assert.Single(post.GetProperty("parameters").EnumerateArray(),
+            p => p.GetProperty("name").GetString() == "X-CSRF-TOKEN");
+        Assert.Equal("header", header.GetProperty("in").GetString());
+        Assert.True(header.GetProperty("required").GetBoolean());
+        var schemas = root.GetProperty("components").GetProperty("schemas");
+        foreach (var field in new[] { "answer", "ignoreCase" })
+        {
+            Assert.True(schemas.GetProperty("PublishRequest").GetProperty("properties").TryGetProperty(field, out _));
+            foreach (var name in new[] { "PublishedDetail", "PublishedSummary" })
+                Assert.False(schemas.GetProperty(name).GetProperty("properties").TryGetProperty(field, out _));
+        }
+    }
+
+    [Fact]
     public void SessionEndpointsDeclareCookieAuthenticationInOpenApi31()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "openapi.json");

@@ -35,6 +35,7 @@ test('服务端独立拒绝管理访问，后退时重新读取学员资格', as
 })
 
 test('直达管理页区分未登录、错误契约、故障与获准，恢复时复查', async ({ page }) => {
+  await page.route('**/api/admin/challenges', route => route.fulfill({ json: [] }))
   const responses = [
     { status: 401 },
     { json: member },
@@ -65,6 +66,7 @@ test('直达管理页区分未登录、错误契约、故障与获准，恢复�
 })
 
 test('停留在管理页时失去角色，复核失败即移除已显示内容', async ({ page }) => {
+  await page.route('**/api/admin/challenges', route => route.fulfill({ json: [] }))
   await page.clock.install()
   let allowed = true
   await page.route('**/api/admin/session', route =>

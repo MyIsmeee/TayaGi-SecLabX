@@ -15,6 +15,59 @@ export type AdminSession = {
     displayName: string;
 };
 
+export type HttpValidationProblemDetails = {
+    type?: null | string;
+    title?: null | string;
+    status?: null | number | string;
+    detail?: null | string;
+    instance?: null | string;
+    errors?: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type PublishedDetail = {
+    id: string;
+    versionId: string;
+    title: string;
+    category: string;
+    difficulty: string;
+    points: number | string;
+    publishedAt: string;
+    summary: string;
+    topic: string;
+    body: string;
+    instructions: string;
+};
+
+export type PublishedSummary = {
+    id: string;
+    versionId: string;
+    title: string;
+    category: string;
+    difficulty: string;
+    points: number | string;
+    publishedAt: string;
+};
+
+export type PublishRequest = {
+    id: string;
+    title: string;
+    summary: string;
+    category: string;
+    topic: string;
+    difficulty: string;
+    points: number | string;
+    body: string;
+    instructions: string;
+    answer: string;
+    ignoreCase: boolean;
+};
+
+export type RequestVerification = {
+    requestToken: string;
+};
+
 export type GetAccountSessionData = {
     body?: never;
     path?: never;
@@ -68,3 +121,149 @@ export type GetAdminSessionResponses = {
 };
 
 export type GetAdminSessionResponse = GetAdminSessionResponses[keyof GetAdminSessionResponses];
+
+export type GetPublishedChallengeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/challenges/{id}';
+};
+
+export type GetPublishedChallengeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type GetPublishedChallengeResponses = {
+    /**
+     * OK
+     */
+    200: PublishedDetail;
+};
+
+export type GetPublishedChallengeResponse = GetPublishedChallengeResponses[keyof GetPublishedChallengeResponses];
+
+export type GetAdminAntiforgeryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/antiforgery';
+};
+
+export type GetAdminAntiforgeryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type GetAdminAntiforgeryResponses = {
+    /**
+     * OK
+     */
+    200: RequestVerification;
+};
+
+export type GetAdminAntiforgeryResponse = GetAdminAntiforgeryResponses[keyof GetAdminAntiforgeryResponses];
+
+export type ListPublicationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/challenges';
+};
+
+export type ListPublicationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type ListPublicationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PublishedSummary>;
+};
+
+export type ListPublicationsResponse = ListPublicationsResponses[keyof ListPublicationsResponses];
+
+export type PublishChallengeData = {
+    body: PublishRequest;
+    headers: {
+        /**
+         * 与本站会话绑定，由 GetAdminAntiforgery 获取。
+         */
+        'X-CSRF-TOKEN': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/admin/challenges';
+};
+
+export type PublishChallengeErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type PublishChallengeError = PublishChallengeErrors[keyof PublishChallengeErrors];
+
+export type PublishChallengeResponses = {
+    /**
+     * Created
+     */
+    201: PublishedSummary;
+};
+
+export type PublishChallengeResponse = PublishChallengeResponses[keyof PublishChallengeResponses];

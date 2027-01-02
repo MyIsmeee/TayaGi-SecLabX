@@ -12,8 +12,8 @@ internal sealed record AdminSession(Guid OperatorId, string DisplayName);
 internal static class AccountModule
 {
     public const string CookieName = "__Host-SecLabX";
-    private const string MemberPolicy = "SiteMember";
-    private const string AdminPolicy = "SiteAdmin";
+    internal const string MemberPolicy = "SiteMember";
+    internal const string AdminPolicy = "SiteAdmin";
 
     public static void AddAccounts(this IServiceCollection services, IConfiguration configuration)
     {

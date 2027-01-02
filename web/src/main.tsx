@@ -4,6 +4,7 @@ import {
 } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { Account } from './accounts/account'
 import { AccessPanel } from './ui/access'
@@ -12,17 +13,16 @@ import './theme.css'
 
 function Shell() {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  const [visible, setVisible] = useState(!document.hidden)
+  const [active, setActive] = useState(true)
   useEffect(() => {
-    const hide = () => setVisible(false)
-    const sync = () => setVisible(!document.hidden)
+    // 历史快照不保留私人页面。普通标签切换保留编辑内容，由 Query 在恢复时复核身份。
+    const hide = () => flushSync(() => setActive(false))
+    const sync = () => setActive(true)
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', sync)
-    document.addEventListener('visibilitychange', sync)
     return () => {
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', sync)
-      document.removeEventListener('visibilitychange', sync)
     }
   }, [])
 
@@ -42,7 +42,7 @@ function Shell() {
             aria-label={dark ? '切换到浅色主题' : '切换到深色主题'}>{dark ? '☀' : '☾'}</Button>
         </div>
       </header>
-      <main>{visible && <Outlet />}</main>
+      <main>{active && <Outlet />}</main>
     </div>
   )
 }

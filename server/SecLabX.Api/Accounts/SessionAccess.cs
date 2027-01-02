@@ -1,6 +1,9 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using SecLabX.Api.Accounts.Persistence;
 
 namespace SecLabX.Api.Accounts;
 
@@ -28,11 +31,13 @@ internal sealed class IdentityOptions
 
 internal sealed record SiteAccess(bool RequireAdmin) : IAuthorizationRequirement;
 
-internal sealed class SessionAccess(ISessionDirectory directory, IOptions<IdentityOptions> options, ILogger<SessionAccess> logger)
+internal sealed class SessionAccess(ISessionDirectory directory, IOptions<IdentityOptions> options,
+    TimeProvider clock, ILogger<SessionAccess> logger)
     : AuthorizationHandler<SiteAccess>
 {
     // 请求作用域内只使用本次校验结果，不从身份提供方的角色或浏览器参数推导本站权限。
     private Member? current;
+    private Guid? sessionKey;
     public Member Current => current ?? throw new InvalidOperationException("本站会话未经校验。");
 
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, SiteAccess requirement)
@@ -61,6 +66,26 @@ internal sealed class SessionAccess(ISessionDirectory directory, IOptions<Identi
             return;
 
         current = member;
+        sessionKey = Guid.TryParseExact(sessionId, "D", out var key) ? key : null;
         context.Succeed(requirement);
+    }
+
+    // 跨模块写入在提交前再次核验。按账号、会话的顺序持有共享行锁直到调用方提交。
+    public async Task<bool> ConfirmAdminWriteAsync(DbTransaction transaction, CancellationToken ct)
+    {
+        if (current is not { CanAdmin: true } actor || sessionKey is not Guid id ||
+            transaction.Connection is not { } connection) return false;
+        await using var db = new AccountDbContext(new DbContextOptionsBuilder<AccountDbContext>()
+            .UseNpgsql(connection, AccountDbContext.Configure).Options);
+        await db.Database.UseTransactionAsync(transaction, ct);
+        var user = await db.Users.FromSql($"""
+            SELECT * FROM accounts.users WHERE id = {actor.UserId} FOR SHARE
+            """).AsNoTracking().SingleOrDefaultAsync(ct);
+        if (user is not { IsAdmin: true, IsMember: true }) return false;
+        var session = await db.Sessions.FromSql($"""
+            SELECT * FROM accounts.sessions WHERE id = {id} AND user_id = {actor.UserId} FOR SHARE
+            """).AsNoTracking().SingleOrDefaultAsync(ct);
+        var now = clock.GetUtcNow();
+        return session is { RevokedAt: null } && session.CreatedAt <= now && now < session.ExpiresAt;
     }
 }

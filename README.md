@@ -29,7 +29,7 @@ npm run build --prefix web
 
 构建后端会更新 [OpenAPI](server/openapi.json)。接口变更时同时提交[生成类型](web/src/api/generated/)，[CI](.github/workflows/verify.yml) 复核差异。执行浏览器回归前在 `web` 目录运行 `npx playwright install chromium`，或将环境变量 `BROWSER_CHANNEL` 设为已安装的 `chrome` 或 `msedge`，再在该目录运行 `npm test`。
 
-本地联看时在两个终端分别运行以下命令，打开 Vite 输出的地址。网页通过同源 `/api` 访问本地后端。直接访问 `/account` 或 `/admin` 可核对未登录状态。正式站点没有示例身份入口。
+本地匿名联验时在两个终端分别运行以下命令，打开 Vite 输出的地址。网页通过同源 `/api` 访问本地后端。直接访问 `/account` 或 `/admin` 可核对未登录状态。正式站点没有示例身份入口。管理发布需要同源 HTTPS、有效的本站管理员会话和防伪校验。
 
 ```sh
 dotnet run --project server/SecLabX.Api -c Release --no-build -- --urls http://127.0.0.1:5080
@@ -40,10 +40,11 @@ npm run dev --prefix web
 
 在有 Docker 的隔离开发环境设置 `SECLABX_POSTGRES_TESTS=1`，再执行上面的 `dotnet test`。Testcontainers 使用[固定镜像](server/SecLabX.Tests/PostgreSql/PostgreSqlFixture.cs)创建临时 PostgreSQL 19 数据库。CI 开启此项，未设置时本地测试明确标为跳过。集成测试使用独立配置，不读取站点数据库。
 
-发布前可在根目录生成供审核的幂等迁移脚本。应用启动不会自行迁移数据库。
+账号与题库共用一个 PostgreSQL 数据库，各自维护独立模式和迁移历史。发布前可在根目录分别生成供审核的幂等迁移脚本。应用启动不会自行迁移数据库。
 
 ```sh
 dotnet ef migrations script --project server/SecLabX.Api --configuration Release --no-build --context AccountDbContext --idempotent
+dotnet ef migrations script --project server/SecLabX.Api --configuration Release --no-build --context CatalogDbContext --idempotent
 ```
 
 [服务端配置](server/SecLabX.Api/appsettings.json)用下列环境变量覆盖，重启生效。时间配置仅影响后续操作，不改写已签发记录。
